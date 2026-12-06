@@ -40,6 +40,11 @@ export const localAppsBlocked: ReadonlyArray<Blocked> = [
     "apps.app-ui/not-deployed",
     "apps.app-ui/ended-sign-in",
   ]),
+  {
+    behavior: "desktop.installed-apps/install-from-browser",
+    surface: "local-web",
+    seam: "Install as app shows only on an app with a page, which lab does not have; its Mac and Windows downloads and Other platforms show only to a Mac or Windows browser, while journeys drive Linux Chromium; and Open in Executor needs a desktop driver to receive the install link",
+  },
   ...on("local-web", ownerMigration, [
     "local.owner-migration/waiting-records-explained",
     "local.owner-migration/failed-move-reported",
