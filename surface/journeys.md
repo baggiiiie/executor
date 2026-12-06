@@ -4,7 +4,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
-| `local-web`     | 138       | 107            | 25      | 6       |
+| `local-web`     | 138       | 107            | 26      | 5       |
 | `cloud-web`     | 215       | 128            | 82      | 5       |
 | `self-host-web` | 194       | 115            | 74      | 5       |
 | `local-api`     | 26        | 19             | 7       | 0       |
@@ -124,7 +124,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `connections.manage-connections/revoke-connection` (works): journey `manage-connections.revoke`
 - `desktop.app-permissions/grant-and-deny` (works): none
 - `desktop.app-permissions/start-at-login` (works): none
-- `desktop.installed-apps/install-from-browser` (works): none
+- `desktop.installed-apps/install-from-browser` (works): blocked: Install as app shows only on an app with a page, which lab does not have; its Mac and Windows downloads and Other platforms show only to a Mac or Windows browser, while journeys drive Linux Chromium; and Open in Executor needs a desktop driver to receive the install link
 - `desktop.installed-apps/install-in-desktop` (works): none
 - `desktop.installed-apps/not-available` (refuses): none
 - `desktop.updates/update-ready` (works): none
