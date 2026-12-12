@@ -1,7 +1,6 @@
 import type { FeatureMap } from "../contracts/feature.ts";
 import { feature as localBackgroundServer } from "./local/background-server.ts";
 import { feature as localOpenDashboard } from "./local/open-dashboard.ts";
-import { feature as localOwnerMigration } from "./local/owner-migration.ts";
 import { feature as localRotateApiKey } from "./local/rotate-api-key.ts";
 import { feature as installAgentReadableSite } from "./install/agent-readable-site.ts";
 import { feature as installInstallCli } from "./install/install-cli.ts";
@@ -40,6 +39,7 @@ import { feature as appsSource } from "./apps/source.ts";
 import { feature as publishingAppDirectory } from "./publishing/app-directory.ts";
 import { feature as publishingInstallPublished } from "./publishing/install-published.ts";
 import { feature as publishingPublish } from "./publishing/publish.ts";
+import { feature as publishingSignedPackages } from "./publishing/signed-packages.ts";
 import { feature as accountsAppAccounts } from "./accounts/app-accounts.ts";
 import { feature as accountsBrowseAccounts } from "./accounts/browse-accounts.ts";
 import { feature as accountsConnectAccount } from "./accounts/connect-account.ts";
@@ -75,7 +75,7 @@ import { feature as desktopRunLocally } from "./desktop/run-locally.ts";
 import { feature as desktopUpdates } from "./desktop/updates.ts";
 
 export const featureMap: FeatureMap = {
-  local: [localBackgroundServer, localOpenDashboard, localOwnerMigration, localRotateApiKey],
+  local: [localBackgroundServer, localOpenDashboard, localRotateApiKey],
   install: [installAgentReadableSite, installInstallCli, installSelfHostUpdate, installUpgrade],
   "sign-in": [signInCliSignIn, signInFirstRunSetup, signInWebSignIn],
   organizations: [
@@ -111,7 +111,12 @@ export const featureMap: FeatureMap = {
     appsRenameApp,
     appsSource,
   ],
-  publishing: [publishingAppDirectory, publishingInstallPublished, publishingPublish],
+  publishing: [
+    publishingAppDirectory,
+    publishingInstallPublished,
+    publishingPublish,
+    publishingSignedPackages,
+  ],
   accounts: [
     accountsAppAccounts,
     accountsBrowseAccounts,

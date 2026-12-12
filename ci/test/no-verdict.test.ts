@@ -1,43 +1,9 @@
 import { expect } from "@effect/vitest";
 import { property, tests } from "@executor-js/lab";
-import { Effect, FileSystem, Option, Path, Schema } from "effect";
-import type {
-  AdmissionUnit,
-  GatePlan,
-  GateReport,
-  JourneySideRun,
-  Timeline,
-} from "../src/contracts/gate.ts";
-import {
-  admissionResults,
-  mergeReports,
-  recordBacklogUnits,
-} from "../src/implementation/gate/commands.ts";
-import {
-  fileAdmissionPlan,
-  fileHarnessPlan,
-  fileRunsPerCell,
-  finishedUnitKey,
-  finishedUnitsOf,
-  harnessCheckUnits,
-  unitsOfFile,
-  harnessMemberKey,
-  journeyAdmission,
-  journeyRecordKey,
-  harnessRunsPerFile,
-  journeyCostKey,
-  journeyHarnessCheck,
-  readFinishedUnits,
-  runCostKey,
-  scheduleAdmission,
-} from "../src/implementation/gate/plan.ts";
-import { AdmissionUnitResultJson } from "../src/contracts/gate.ts";
-import { NodeServices } from "@effect/platform-node";
+import { Effect, Option, Schema } from "effect";
+import type { GateReport, JourneySideRun, Timeline } from "../src/contracts/gate.ts";
+import { mergeReports } from "../src/implementation/gate/commands.ts";
 import { journeyStepResult } from "../src/implementation/gate/journeys.ts";
-import { manifestGateOf } from "../src/implementation/gate/report.ts";
-import { ownerReviewReasons, type ProofManifest } from "../src/contracts/proof-manifest.ts";
-import { proofStatus } from "../src/implementation/proof-comment.ts";
-import { verdictOf } from "../src/implementation/gate/report.ts";
 import { noVerdictMessage, noVerdictOf } from "../src/implementation/gate/no-verdict.ts";
 import {
   productFailureOf,
@@ -45,12 +11,9 @@ import {
   withWorkerDeaths,
 } from "../src/implementation/gate/machine-results.ts";
 import { workerDeathWatch } from "../../lab/src/contracts/worker-death.ts";
-import { admissionFailureLines, admissionRunFailures } from "../src/contracts/admission.ts";
-import { causesOf } from "../src/contracts/verdict.ts";
 import { failuresTail, summarizeTests } from "../src/implementation/gate/tests.ts";
 import { gateSteps, hostedStepId } from "../src/implementation/gate/steps.ts";
 import { artifactsToDownload } from "../src/implementation/gate/run-artifacts.ts";
-import { admissionProgressOf } from "../src/implementation/gate/plan-render.ts";
 import declarations from "./no-verdict.verifies.ts";
 
 const Fate = Schema.Literals([
@@ -65,7 +28,7 @@ const kinds = [
   { prefix: "tests", name: "tests", command: "Gate steps" },
   { prefix: "hosted", name: "hosted", command: "Hosted tests" },
   { prefix: "journeys after 3", name: "journeys after 3 self-host", command: "Journeys" },
-  { prefix: "journeys before 12", name: "journeys before 12 local", command: "Journeys" },
+  { prefix: "journeys after 12", name: "journeys after 12 local", command: "Journeys" },
 ] as const;
 
 const at = "2026-11-26T19:42:46Z";
@@ -102,11 +65,7 @@ const jobOf = (kind: (typeof kinds)[number], fate: typeof Fate.Type, index: numb
   };
 };
 
-const judgeProductFailure = (
-  side: "after" | "before",
-  cause: "build" | "start",
-  headJourneys: "passed" | "failed",
-) => {
+const judgeProductFailure = (cause: "build" | "start", headJourneys: "passed" | "failed") => {
   const commit = "c".repeat(40);
   const runLog =
     "CloudStartFailed: Cloud did not become ready (plan-failed): alchemy dev reported a failure (alchemy dev: run failed; waiting for the next file change to retry.); its whole output, with the error it printed, is in the log. Log: /tmp/x/cloud-template.log\n";
@@ -122,9 +81,8 @@ const judgeProductFailure = (
     },
   ];
   const productFailed = productFailureOf({
-    side,
     buildCode: cause === "build" ? 1 : 0,
-    buildLog: "journeys:base: apps:build failed: exit 2\n",
+    buildLog: "journeys:build: apps:build failed: exit 2\n",
     runCode: cause === "build" ? -1 : 1,
     runLog: cause === "build" ? "" : runLog,
     outcomes,
@@ -134,19 +92,17 @@ const judgeProductFailure = (
   expect(productFailed).toContain(cause === "build" ? "did not build" : "did not start");
   if (cause === "start") expect(productFailed).toContain("Invalid external emulator configuration");
   const machine = (
-    machineSide: "after" | "before",
     shard: number,
     status: "passed" | "failed",
     failed?: string,
   ): JourneySideRun => ({
-    side: machineSide,
+    side: "after",
     shard,
     commit,
     files: ["journeys/test/a.journey.ts"],
     isolation: "loopback-only namespace",
     buildMs: 1000,
     runMs: 1000,
-    overlays: [],
     replay: `JOURNEY_ONLY=a.web bun run journeys journeys/test/a.journey.ts`,
     network: {
       mode: "isolated",
@@ -156,8 +112,8 @@ const judgeProductFailure = (
     outcomes: failed === undefined ? [{ ...outcomes[0]!, status, durationMs: 1000 }] : outcomes,
     ...(failed === undefined ? {} : { productFailed: failed }),
   });
-  const failing = machine(side, 1, "passed", productFailed);
-  const other = machine("after", 0, headJourneys);
+  const failing = machine(1, "passed", productFailed);
+  const other = machine(0, headJourneys);
   const reportOf = (
     group: "checks" | "tests" | "journeys",
     runs: ReadonlyArray<JourneySideRun>,
@@ -178,7 +134,6 @@ const judgeProductFailure = (
         buildTail: "",
         runTail: "",
         key: "k",
-        newJourneys: new Set(["a.web"]),
       }),
     ),
     ...(runs.length === 0 ? {} : { journeys: runs }),
@@ -193,51 +148,17 @@ const judgeProductFailure = (
       reportOf("journeys", [failing]),
     ],
     undefined,
-    [],
   );
-  const step = merged.report.steps.find((candidate) => candidate.id === `journeys-${side}-1`)!;
+  const step = merged.report.steps.find((candidate) => candidate.id === "journeys-after-1")!;
   expect(step.outcome).toBe("failed");
-  if (side === "after") {
-    expect(merged.report.verdict).toBe("fail");
-    expect(merged.failedElsewhere).toBe(true);
-    expect(step.next).toContain("failure of the change");
-    expect(step.next).toContain(cause === "build" ? "bun run journeys:build" : failing.replay);
-    return;
-  }
-  expect(step.blocking).toBe(false);
-  expect(step.next).not.toContain("New in this change");
-  expect(merged.report.verdict).toBe(headJourneys === "passed" ? "pass" : "fail");
-  const gate = manifestGateOf(merged.report);
-  const reasons = ownerReviewReasons({ gate });
-  expect(
-    reasons.some(
-      (reason) =>
-        reason.includes("the base's product did not") && reason.includes("nothing was compared"),
-    ),
-  ).toBe(true);
-  const reason = reasons.find((candidate) => candidate.includes("nothing was compared"))!;
-  expect(reason.split("did not").length - 1).toBe(1);
-  if (cause === "start")
-    expect(reason).toContain(
-      "CloudStartFailed, and its log says Error: Invalid external emulator configuration",
-    );
-  const status = proofStatus({
-    verdictFrom: "gate",
-    gate,
-    counts: { planned: 1, passed: headJourneys === "passed" ? 1 : 0, failed: 0 },
-    plan: undefined,
-  } as unknown as ProofManifest).description;
-  expect(status.length).toBeLessThanOrEqual(140);
-  expect(status).toContain(
-    "needs its owner's review: the base did not build or start on 1 machine",
-  );
-  expect(status.match(/(\d+) steps? failed/u)?.[1]).toBe(
-    headJourneys === "failed" ? "1" : undefined,
-  );
+  expect(step.blocking).toBeUndefined();
+  expect(merged.report.verdict).toBe("fail");
+  expect(merged.failedElsewhere).toBe(true);
+  expect(step.next).toContain("failure of the change");
+  expect(step.next).toContain(cause === "build" ? "bun run journeys:build" : failing.replay);
 };
 
 const judgeWorkerDeath = (input: {
-  readonly side: "after" | "before";
   readonly ended: "replaced" | "stopped";
   readonly memory: boolean;
   readonly diedAtMs: number;
@@ -317,14 +238,13 @@ const judgeWorkerDeath = (input: {
     }
   }
   const machine: JourneySideRun = {
-    side: input.side,
+    side: "after",
     shard: 1,
     commit,
     files: ids.map((_, index) => `journeys/test/j${index}.journey.ts`),
     isolation: "loopback-only namespace",
     buildMs: 1000,
     runMs: 1000,
-    overlays: [],
     replay: `JOURNEY_ONLY=${ids.join(",")} bun run journeys`,
     network: {
       mode: "isolated",
@@ -337,7 +257,6 @@ const judgeWorkerDeath = (input: {
   const { productDied: _, ...withoutDeaths } = machine;
   const headClean: JourneySideRun = {
     ...withoutDeaths,
-    side: "after",
     shard: 0,
     outcomes: [
       {
@@ -357,18 +276,15 @@ const judgeWorkerDeath = (input: {
     buildTail: "",
     runTail: "",
     key: "k",
-    newJourneys: new Set(),
   });
   expect(step.outcome).toBe("failed");
   expect(step.tail!.split("\n")[0]).toBe(death.cause);
   expect(step.next!.startsWith(death.cause)).toBe(true);
   expect(step.tail!.split("bun run journeys --update").length - 1).toBe(
-    input.side === "before"
-      ? 0
-      : input.journeys.filter(
-          (journey) =>
-            journey.status === "failed" && journey.startMs + journey.durationMs < input.diedAtMs,
-        ).length,
+    input.journeys.filter(
+      (journey) =>
+        journey.status === "failed" && journey.startMs + journey.durationMs < input.diedAtMs,
+    ).length,
   );
   const report = (
     runs: ReadonlyArray<JourneySideRun>,
@@ -392,7 +308,6 @@ const judgeWorkerDeath = (input: {
             buildTail: "",
             runTail: "",
             key: "k",
-            newJourneys: new Set(),
           }),
     ),
     ...(runs.length === 0 ? {} : { journeys: runs }),
@@ -407,36 +322,10 @@ const judgeWorkerDeath = (input: {
       report([machine], "journeys"),
     ],
     undefined,
-    [],
   );
-  const failures = admissionRunFailures({
-    exitCode: input.journeys.some((journey) => journey.status === "failed") ? 1 : 0,
-    lines: [],
-    died: judged.died.map((entry) => entry.cause),
-  });
-  expect(failures[0]).toBe(death.cause);
-  if (input.side === "after") {
-    expect(step.blocking).toBeUndefined();
-    expect(step.next).toContain("failure of the change");
-    expect(merged.report.verdict).toBe("fail");
-    return;
-  }
-  expect(step.blocking).toBe(false);
-  expect(merged.report.verdict).toBe("pass");
-  const gate = manifestGateOf(merged.report);
-  const reasons = ownerReviewReasons({ gate });
-  expect(reasons.filter((reason) => reason.includes("a Cloud worker died")).length).toBe(1);
-  expect(reasons.find((reason) => reason.includes("a Cloud worker died"))).toContain(
-    death.cause.slice(0, 60),
-  );
-  const status = proofStatus({
-    verdictFrom: "gate",
-    gate,
-    counts: { planned: 1, passed: 1, failed: 0 },
-    plan: undefined,
-  } as unknown as ProofManifest).description;
-  expect(status.length).toBeLessThanOrEqual(140);
-  expect(status).toContain("needs its owner's review: a Cloud worker that died on the base");
+  expect(step.blocking).toBeUndefined();
+  expect(step.next).toContain("failure of the change");
+  expect(merged.report.verdict).toBe("fail");
 };
 
 tests(declarations, {
@@ -503,9 +392,8 @@ tests(declarations, {
       ).check(Schema.isBetweenLength(1, 8)),
       buildFails: Schema.Boolean,
       named: Schema.Boolean,
-      side: Schema.Literals(["after", "before"]),
     },
-    ({ journeys, buildFails, named, side }) =>
+    ({ journeys, buildFails, named }) =>
       Effect.sync(() => {
         const outcomes = journeys.map((journey, index) => ({
           journey: `j${index}.web`,
@@ -543,9 +431,8 @@ tests(declarations, {
           ? "\u001b[31mCloudStartFailed\u001b[39m: Cloud did not become ready (prepare): tar could not unpack x.tgz\n"
           : "";
         const failure = productFailureOf({
-          side,
           buildCode: buildFails ? 1 : 0,
-          buildLog: "journeys:base: apps:build failed: exit 2\n",
+          buildLog: "journeys:build: apps:build failed: exit 2\n",
           runCode: buildFails ? -1 : 1,
           runLog,
           outcomes: buildFails
@@ -556,7 +443,7 @@ tests(declarations, {
         const nothingRan = judged.every((outcome) => outcome.status === "not-run");
         expect(failure !== undefined).toBe(buildFails || nothingRan);
         if (failure === undefined) return;
-        expect(failure).toContain(side === "after" ? "the change's product" : "the base's product");
+        expect(failure).toContain("the change's product");
         if (buildFails) expect(failure).toContain("did not build");
         else {
           expect(failure).toContain("did not start");
@@ -566,63 +453,8 @@ tests(declarations, {
         }
       }),
   ),
-  "harness-finding-awaits-the-owner": property(
-    {
-      harness: Schema.Boolean,
-      cell: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 11 })),
-      runningSeconds: Schema.Int.check(Schema.isBetween({ minimum: 240, maximum: 400 })),
-    },
-    ({ harness, cell, runningSeconds }) =>
-      Effect.sync(() => {
-        const label = harness ? "harness:tests" : "apps/local/server/test/auth-api.test.ts";
-        const slow = "apps/local/server/test/auth-api.test.ts";
-        const plan = {
-          admission: [
-            {
-              kind: "tests",
-              file: label,
-              key: "k",
-              units: 3,
-              done: 2,
-              failed: [],
-              unfinishable: [],
-              state: "pending",
-            },
-          ],
-          admissionUnits: { now: [], later: [], deferred: 0 },
-          admissionBudget: { units: 48, set: true, variable: "GATE_ADMISSION_UNITS" },
-        } as unknown as GatePlan;
-        const [result] = admissionResults(plan, [
-          {
-            kind: "tests",
-            file: slow,
-            key: "k",
-            cacheKey: `gate-adm-v2-tests-k-c${cell}-p0`,
-            plannedRuns: 1,
-            cell,
-            part: 0,
-            outcome: "unfinishable",
-            runs: 0,
-            runningMs: runningSeconds * 1000,
-            failedRuns: 0,
-            durationMs: runningSeconds * 1000,
-            commit: "a".repeat(40),
-            recordedAt: "2026-11-27T00:00:00.000Z",
-          },
-        ]);
-        expect(result!.state).toBe(harness ? "awaits-owner" : "unfinishable");
-        const verdict = verdictOf({ steps: [], admissions: [result!] });
-        expect(verdict).toBe(harness ? "pass" : "fail");
-        if (!harness) return;
-        expect(result!.detail).toContain(slow);
-        expect(result!.detail).toContain(`cell ${cell}`);
-        expect(result!.detail).toContain(`${runningSeconds} s`);
-        expect(result!.detail).toContain("does not fail the pull request");
-      }),
-  ),
   "a-cloud-worker-death-names-the-cause": property(
     {
-      side: Schema.Literals(["after", "before"]),
       ended: Schema.Literals(["replaced", "stopped"]),
       memory: Schema.Boolean,
       diedAtMs: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 200_000 })),
@@ -721,8 +553,6 @@ tests(declarations, {
       attempts: Schema.Array(
         Schema.Struct({
           number: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
-          units: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 48 })),
-          backlog: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 12 })),
           machines: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 })),
         }),
       ).check(Schema.isBetweenLength(1, 6)),
@@ -731,15 +561,13 @@ tests(declarations, {
     ({ attempts: drawn, ids }) =>
       Effect.sync(() => {
         const numbers = new Set<number>();
-        const attempts = [
-          ...drawn,
-          { number: 1, units: 3, backlog: 1, machines: 1 },
-          { number: 11, units: 1, backlog: 1, machines: 2 },
-        ].filter((entry) => {
-          if (numbers.has(entry.number)) return false;
-          numbers.add(entry.number);
-          return true;
-        });
+        const attempts = [...drawn, { number: 1, machines: 3 }, { number: 11, machines: 1 }].filter(
+          (entry) => {
+            if (numbers.has(entry.number)) return false;
+            numbers.add(entry.number);
+            return true;
+          },
+        );
         const uploads = attempts.flatMap((written, index) => {
           const attempt = written.number;
           const names = [
@@ -750,12 +578,10 @@ tests(declarations, {
               { length: written.machines },
               (_, shard) => `gate-journeys-after-${shard}`,
             ),
-            ...Array.from({ length: written.units }, (_, unit) => `gate-admission-${unit}`),
             ...Array.from(
               { length: written.machines },
               (_, shard) => `evidence-journeys-after-${shard}`,
             ),
-            ...Array.from({ length: written.backlog }, (_, unit) => `backlog-${unit}`),
           ].map((name) => `${name}-attempt-${attempt}`);
           return [...names, "gate-report"].map((name, at) => ({
             id: ids[(index * 97 + at) % Math.max(1, ids.length)] ?? 5_000 - index * 97 - at,
@@ -779,12 +605,9 @@ tests(declarations, {
               .map((artifact) => artifact.name)
               .toSorted();
           expect(read(`gate-*-attempt-${attempt}`)).toEqual(own("gate-"));
-          expect(read(`backlog-*-attempt-${attempt}`)).toEqual(own("backlog-"));
           expect(read(`evidence-journeys-*-attempt-${attempt}`)).toEqual(own("evidence-journeys-"));
-          for (const name of read(`gate-*-attempt-${attempt}`)) {
-            expect(name.startsWith("backlog-")).toBe(false);
+          for (const name of read(`gate-*-attempt-${attempt}`))
             expect(name.endsWith(`-attempt-${attempt}`)).toBe(true);
-          }
           expect(read(`gate-*-attempt-${attempt}`)).not.toContain("gate-report");
         }
       }),
@@ -794,572 +617,6 @@ tests(declarations, {
       cause: Schema.Literals(["build", "start"]),
       headJourneys: Schema.Literals(["passed", "failed"]),
     },
-    ({ cause, headJourneys }) =>
-      Effect.sync(() => judgeProductFailure("after", cause, headJourneys)),
-  ),
-  "base-product-failure-awaits-the-owner": property(
-    {
-      cause: Schema.Literals(["build", "start"]),
-      headJourneys: Schema.Literals(["passed", "failed"]),
-    },
-    ({ cause, headJourneys }) =>
-      Effect.sync(() => judgeProductFailure("before", cause, headJourneys)),
-  ),
-  "harness-credit-survives-a-re-pack": property(
-    {
-      finishedEvery: Schema.Int.check(Schema.isBetween({ minimum: 2, maximum: 5 })),
-      slower: Schema.Array(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 9 }))).check(
-        Schema.isBetweenLength(1, 8),
-      ),
-      files: Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 30 })),
-    },
-    ({ finishedEvery, slower, files: fileCount }) =>
-      Effect.scoped(
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const reports = yield* fs.makeTempDirectoryScoped({ prefix: "harness-reports-" });
-          const known = yield* fs.makeTempDirectoryScoped({ prefix: "harness-known-" });
-          const key = "c".repeat(64);
-          const files = Array.from(
-            { length: fileCount },
-            (_, index) => `packages/x/test/f${index}.test.ts`,
-          );
-          const shaped = files.map((file, index) => ({
-            file,
-            shape: { totalMs: 2_000 + index * 700, longestMs: 1_000 + index * 300 },
-          }));
-          const journeyCosts = (ids: ReadonlyArray<string>, factor: number) =>
-            new Map(
-              ids.flatMap((id, index) =>
-                [0, 1, 2, 3, 4, 5].map(
-                  (cell) =>
-                    [
-                      journeyCostKey(id, cell),
-                      (5_000 + (index % 7) * 3_000) * (index % slower.length === 0 ? factor : 1),
-                    ] as const,
-                ),
-              ),
-            );
-          const fileCosts = (factor: number) =>
-            new Map(
-              files.flatMap((file, index) =>
-                Array.from(
-                  { length: 12 },
-                  (_, cell) =>
-                    [
-                      runCostKey("tests", file, cell),
-                      (4_000 + index * 900) * (index % slower.length === 0 ? factor : 1),
-                    ] as const,
-                ),
-              ),
-            );
-          const first = journeyHarnessCheck({
-            key,
-            finished: new Map(),
-            costs: new Map(),
-            timings: new Map(),
-          });
-          const ids = [
-            ...new Set(first.units.flatMap((unit) => (unit.journeys ?? []).map((m) => m.journey))),
-          ];
-          const firstFiles = harnessCheckUnits({
-            kind: "tests",
-            key,
-            files: shaped,
-            measured: fileCosts(1),
-          });
-          const finishedUnits = [...first.units, ...firstFiles].filter(
-            (_, index) => index % finishedEvery === 0,
-          );
-          for (const [index, unit] of finishedUnits.entries()) {
-            const directory = path.join(reports, `gate-backlog-${index}-attempt-1`);
-            yield* fs.makeDirectory(directory, { recursive: true });
-            yield* fs.writeFileString(
-              path.join(directory, "admission-unit.json"),
-              Schema.encodeSync(AdmissionUnitResultJson)({
-                kind: unit.kind,
-                file: unit.file,
-                key: unit.key,
-                cacheKey: unit.cacheKey,
-                plannedRuns: unit.runs,
-                cell: unit.cell,
-                part: unit.part,
-                outcome: "passed",
-                runs: unit.runs,
-                failedRuns: 0,
-                durationMs: 60_000,
-                commit: "c".repeat(40),
-                recordedAt: "2026-11-27T06:00:00.000Z",
-                ...(unit.journeys === undefined
-                  ? {}
-                  : {
-                      journeys: unit.journeys.map((member) => ({
-                        journey: member.journey,
-                        key: member.key,
-                        runs: unit.runs,
-                        failedRuns: 0,
-                        longestMs: 1_000,
-                      })),
-                    }),
-              }),
-            );
-          }
-          expect(yield* recordBacklogUnits(reports, known)).toBe(finishedUnits.length);
-          const finished = readFinishedUnits(known);
-          const factor = Math.max(...slower) + 1;
-          const second = journeyHarnessCheck({
-            key,
-            finished,
-            costs: journeyCosts(ids, factor),
-            timings: new Map(),
-          });
-          const secondFiles = harnessCheckUnits({
-            kind: "tests",
-            key,
-            files: shaped,
-            measured: fileCosts(factor),
-            finished,
-          });
-          const journeyCells = (units: ReadonlyArray<AdmissionUnit>) =>
-            units.flatMap((unit) =>
-              (unit.journeys ?? []).map((member) => `${member.journey} c${unit.cell}`),
-            );
-          const fileCells = (units: ReadonlyArray<AdmissionUnit>) =>
-            units
-              .filter((unit) => unit.journeys === undefined)
-              .flatMap((unit) => unit.file.split(",").map((file) => `${file} c${unit.cell}`));
-          const earnedJourneys = new Set(journeyCells(finishedUnits));
-          const needed = harnessRunsPerFile("tests", files.length);
-          const runsByFileCell = new Map<string, number>();
-          for (const unit of finishedUnits.filter((entry) => entry.journeys === undefined))
-            for (const file of unit.file.split(","))
-              runsByFileCell.set(
-                `${file} c${unit.cell}`,
-                (runsByFileCell.get(`${file} c${unit.cell}`) ?? 0) + unit.runs,
-              );
-          const earnedFiles = new Set(
-            [...runsByFileCell].flatMap(([cell, runs]) => (runs >= needed ? [cell] : [])),
-          );
-
-          const askedJourneys = journeyCells(second.units);
-          const askedFiles = fileCells(secondFiles);
-          for (const cell of askedJourneys) expect(earnedJourneys.has(cell)).toBe(false);
-          for (const cell of askedFiles) expect(earnedFiles.has(cell)).toBe(false);
-          expect(new Set(askedJourneys).size).toBe(askedJourneys.length);
-          expect(askedJourneys.length + earnedJourneys.size).toBe(ids.length * 6);
-          expect(ids.length).toBeGreaterThan(300);
-          const askedRuns = new Map<string, number>();
-          for (const unit of secondFiles)
-            for (const file of unit.file.split(","))
-              askedRuns.set(
-                `${file} c${unit.cell}`,
-                (askedRuns.get(`${file} c${unit.cell}`) ?? 0) + unit.runs,
-              );
-          for (const file of files)
-            for (let cell = 0; cell < 12; cell += 1) {
-              const owed = Math.max(0, needed - (runsByFileCell.get(`${file} c${cell}`) ?? 0));
-              expect(askedRuns.get(`${file} c${cell}`) ?? 0).toBe(owed);
-            }
-          expect(second.plan.done).toBe(earnedJourneys.size);
-          const filePlan = fileHarnessPlan({
-            kind: "tests",
-            key,
-            files,
-            finished,
-            units: secondFiles,
-          });
-          expect(filePlan.done).toBe(earnedFiles.size);
-          expect(filePlan.units).toBe(files.length * 12);
-          const firstKeys = new Set(firstFiles.map((unit) => unit.cacheKey));
-          for (const unit of secondFiles)
-            if (firstKeys.has(unit.cacheKey))
-              expect(firstFiles.find((old) => old.cacheKey === unit.cacheKey)!.file).toBe(
-                unit.file,
-              );
-        }),
-      ).pipe(Effect.provide(NodeServices.layer)),
-    { runs: 12 },
-  ),
-  "progress-counts-passes-earned": property(
-    {
-      runsPerCell: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 })),
-      recorded: Schema.Array(
-        Schema.Struct({
-          journey: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 30 })),
-          cell: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 5 })),
-          runs: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 80 })),
-          unit: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 })),
-        }),
-      ).check(Schema.isBetweenLength(0, 40)),
-    },
-    ({ runsPerCell, recorded }) =>
-      Effect.sync(() => {
-        const listed = journeyHarnessCheck({
-          key: "d".repeat(64),
-          finished: new Map(),
-          costs: new Map(),
-          timings: new Map(),
-        });
-        const ids = [
-          ...new Set(listed.units.flatMap((unit) => (unit.journeys ?? []).map((m) => m.journey))),
-        ].slice(0, 31);
-        const subjects = ids.map((journey) => ({
-          journey,
-          file: listed.units
-            .find((unit) => unit.journeys?.some((m) => m.journey === journey))!
-            .file.split(",")[0]!,
-          key: harnessMemberKey("e".repeat(64), journey),
-        }));
-        const finished = new Map(
-          recorded
-            .filter((entry) => entry.journey < subjects.length)
-            .map((entry) => [
-              journeyRecordKey({
-                journeyKey: subjects[entry.journey]!.key,
-                cell: entry.cell,
-                unitKey: `u${entry.unit}`.padEnd(12, "0"),
-                part: 0,
-                members: 1,
-              }),
-              { outcome: "passed" as const, runs: entry.runs },
-            ]),
-        );
-        const plan = journeyAdmission({
-          subjects,
-          finished,
-          costs: new Map(),
-          timings: new Map(),
-          runsPerCell,
-        });
-        let total = 0;
-        for (const subject of subjects) {
-          const entry = plan.plans.find((candidate) => candidate.journey === subject.journey)!;
-          const byCell = new Map<number, number>();
-          for (const [cacheKey, record] of finished)
-            if (cacheKey.includes(subject.key.slice(0, 40))) {
-              const cell = Number(/-c(\d+)-/u.exec(cacheKey)![1]);
-              byCell.set(cell, (byCell.get(cell) ?? 0) + record.runs);
-            }
-          const earned = [...byCell.values()].reduce(
-            (sum, runs) => sum + Math.min(runsPerCell, runs),
-            0,
-          );
-          expect(entry.passes).toEqual({ earned, required: runsPerCell * 6 });
-          total += earned;
-        }
-        expect(admissionProgressOf(plan.plans)).toBe(
-          `journeys: ${total.toLocaleString("en-US")} of ${(runsPerCell * 6 * subjects.length).toLocaleString("en-US")} passes earned`,
-        );
-      }),
-  ),
-  "a-file-stays-admitted-when-re-sliced": property(
-    {
-      kind: Schema.Literals(["tests", "hosted"]),
-      firstMs: Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 240_000 })),
-      secondMs: Schema.Int.check(Schema.isBetween({ minimum: 1_000, maximum: 240_000 })),
-      earlier: Schema.Array(
-        Schema.Struct({
-          cell: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 11 })),
-          runs: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 30 })),
-        }),
-      ).check(Schema.isBetweenLength(0, 6)),
-      returned: Schema.Array(Schema.Boolean).check(Schema.isBetweenLength(0, 40)),
-    },
-    ({ kind, firstMs, secondMs, earlier, returned }) =>
-      Effect.sync(() => {
-        const file =
-          kind === "tests" ? "packages/x/test/a.test.ts" : "apps/hosted/x/test/a.test.ts";
-        const key = "f".repeat(64);
-        const shape = { totalMs: 5_000, longestMs: 2_000 };
-        const costs = (ms: number) =>
-          new Map(
-            Array.from({ length: 12 }, (_, cell) => [runCostKey(kind, file, cell), ms] as const),
-          );
-        const perCell = fileRunsPerCell(kind);
-        const earlierRecords = earlier.map(
-          (entry, index) =>
-            [
-              `gate-adm-v2-${kind}-${key.slice(0, 40)}-c${entry.cell}-p${index}-old`,
-              entry,
-            ] as const,
-        );
-        const before = finishedUnitsOf(
-          earlierRecords.map(([cacheKey, entry]) =>
-            finishedUnitKey(cacheKey, { outcome: "passed", runs: entry.runs }),
-          ),
-        );
-        const first = unitsOfFile(kind, file, key, shape, costs(firstMs), new Map(), before);
-        const firstPlan = fileAdmissionPlan({ kind, file, key, finished: before, units: first });
-        const ran = first.filter(
-          (_, index) => returned[index % Math.max(1, returned.length)] ?? true,
-        );
-        const results = ran.map((unit) => ({
-          kind,
-          file,
-          key,
-          cacheKey: unit.cacheKey,
-          plannedRuns: unit.runs,
-          cell: unit.cell,
-          part: unit.part,
-          outcome: "passed" as const,
-          runs: unit.runs,
-          failedRuns: 0,
-          durationMs: 1_000,
-          commit: "c".repeat(40),
-          recordedAt: "2026-11-27T08:00:00.000Z",
-        }));
-        const [verdict] = admissionResults(
-          {
-            admission: [firstPlan],
-            admissionUnits: { now: first, later: [], deferred: 0 },
-            admissionBudget: { units: 384, set: false, variable: "GATE_ADMISSION_UNITS" },
-          } as unknown as GatePlan,
-          results,
-        );
-        const after = finishedUnitsOf([
-          ...earlierRecords.map(([cacheKey, entry]) =>
-            finishedUnitKey(cacheKey, { outcome: "passed", runs: entry.runs }),
-          ),
-          ...results.map((result) => finishedUnitKey(result.cacheKey, result)),
-        ]);
-        const second = unitsOfFile(kind, file, key, shape, costs(secondMs), new Map(), after);
-        const secondPlan = fileAdmissionPlan({ kind, file, key, finished: after, units: second });
-        const earned = (cell: number) =>
-          earlier
-            .filter((entry) => entry.cell === cell)
-            .reduce((sum, entry) => sum + entry.runs, 0) +
-          results
-            .filter((result) => result.cell === cell)
-            .reduce((sum, result) => sum + result.runs, 0);
-        for (let cell = 0; cell < 12; cell += 1) {
-          const asked = second
-            .filter((unit) => unit.cell === cell)
-            .reduce((sum, unit) => sum + unit.runs, 0);
-          expect(asked).toBe(Math.max(0, perCell - earned(cell)));
-        }
-        expect(secondPlan.passes).toEqual({
-          earned: Array.from({ length: 12 }, (_, cell) => Math.min(perCell, earned(cell))).reduce(
-            (sum, value) => sum + value,
-            0,
-          ),
-          required: perCell * 12,
-        });
-        expect(verdict!.state === "admitted" || verdict!.state === "reused").toBe(
-          secondPlan.state === "reused",
-        );
-        if (secondPlan.state === "reused") expect(second).toEqual([]);
-        expect(new Set(second.map((unit) => unit.cacheKey)).size).toBe(second.length);
-        for (const unit of second) expect(after.has(unit.cacheKey)).toBe(false);
-      }),
-  ),
-  "a-failed-admission-says-what-failed": property(
-    {
-      cell: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 5 })),
-      seed: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4_000_000_000 })),
-      run: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 25 })),
-      detail: Schema.Boolean,
-      alsoFailed: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 40 })),
-      stillPending: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 40 })),
-    },
-    ({ cell, seed, run, detail, alsoFailed, stillPending }) =>
-      Effect.sync(() => {
-        const escape = String.fromCharCode(27);
-        const journey = "upgrade.unknown-release";
-        const file = "journeys/test/upgrade.journey.ts";
-        const message = "rehearsal: this journey fails by construction under starvation";
-        const lines = admissionFailureLines({
-          journeys: [
-            {
-              journey,
-              ...(detail
-                ? { detail: `\n${escape}[31m${message}${escape}[39m\n    at x.ts:1` }
-                : {}),
-            },
-          ],
-          output: `${escape}[31m   ${escape}[31m×${escape}[31m ${journey}: refused [install.upgrade/unknown-release-refused]${escape}[39m\nother\n`,
-        });
-        for (const line of lines) expect(line.includes(escape)).toBe(false);
-        expect(lines[0]).toBe(
-          detail
-            ? `${journey}: ${message}`
-            : `× ${journey}: refused [install.upgrade/unknown-release-refused]`,
-        );
-        const key = "a".repeat(64);
-        const failure = `run ${run} seed ${seed}: ${lines.join(" | ")}`;
-        const plan = {
-          admission: [
-            {
-              kind: "journeys",
-              file,
-              journey,
-              key,
-              units: 6,
-              done: 0,
-              failed: [],
-              unfinishable: [],
-              state: "pending",
-            },
-          ],
-          admissionUnits: { now: [], later: [], deferred: 0 },
-          admissionBudget: { units: 384, set: false, variable: "GATE_ADMISSION_UNITS" },
-        } as unknown as GatePlan;
-        const [result] = admissionResults(plan, [
-          {
-            kind: "journeys",
-            file,
-            key: "u".repeat(64),
-            cacheKey: "gate-adm-v2-journeys-u-c0-p0",
-            plannedRuns: 25,
-            cell,
-            part: 1,
-            outcome: "failed",
-            runs: run,
-            failedRuns: 1,
-            durationMs: 60_000,
-            commit: "c".repeat(40),
-            recordedAt: "2026-11-27T10:00:00.000Z",
-            failure,
-            journeys: [{ journey, key, runs: run, failedRuns: 1, longestMs: 1_000 }],
-          },
-        ]);
-        const words = `${[1, 1, 4, 4, 9, 9][cell]} worker${cell < 2 ? "" : "s"}, ${cell % 2 === 1 ? "CPU-starved" : "idle"}`;
-        expect(result!.state).toBe("failed");
-        const everyRun = run === 1 && cell % 2 === 0;
-        expect(result!.detail).toContain(`cell ${cell} (${words}) part 1`);
-        expect(result!.detail!.includes(escape)).toBe(false);
-        expect(result!.reproduce).toContain(
-          `--members ${journey} --cell ${cell} --runs 1 --seed ${seed}`,
-        );
-        expect(result!.reproduce).toContain(
-          `the failing run of cell ${cell} (${words}) with its seed`,
-        );
-        expect(result!.reproduce).not.toContain("<cell>");
-        const commit = "c".repeat(40);
-        const report: GateReport = {
-          schema: "executor-gate/v1",
-          commits: { head: commit, base: commit, tested: commit },
-          tree: commit,
-          platform: { os: "linux", arch: "x64", node: "24", bun: "1", cpus: 16 },
-          startedAt: "2026-11-27T10:00:00.000Z",
-          totalMs: 1,
-          steps: [],
-          admissions: [result!],
-          proofCode: { touched: false, paths: [] },
-          verdict: "fail",
-        };
-        const [cause] = causesOf({
-          report,
-          runUrl: "https://forge.invalid/runs/1",
-          bundle: undefined,
-        }).causes;
-        expect(cause!.reproduce).toBe(result!.reproduce);
-        expect(cause!.error).toContain(
-          everyRun ? "every run failed, the idle ones included" : detail ? message : "refused",
-        );
-        const status = proofStatus({
-          verdictFrom: "gate",
-          gate: manifestGateOf(report),
-          counts: { planned: 1, passed: 0, failed: 1 },
-          plan: undefined,
-        } as unknown as ProofManifest).description;
-        expect(status).toContain("1 admission failed");
-        expect(status).not.toContain("still to earn");
-        const many = proofStatus({
-          verdictFrom: "gate",
-          gate: manifestGateOf({
-            ...report,
-            admissions: [
-              ...Array.from({ length: stillPending }, (_, index) => ({
-                ...result!,
-                journey: `pending.${index}`,
-                state: "pending" as const,
-              })),
-              result!,
-              ...Array.from({ length: alsoFailed }, (_, index) => ({
-                ...result!,
-                journey: `failed.${index}`,
-              })),
-            ],
-          }),
-          counts: { planned: 1, passed: 0, failed: 1 },
-          plan: undefined,
-        } as unknown as ProofManifest).description;
-        expect(many).toContain(`${alsoFailed + 1} admission${alsoFailed === 0 ? "" : "s"} failed`);
-        if (stillPending === 0) expect(many).not.toContain("still to earn");
-        else
-          expect(many).toContain(
-            `${stillPending} admission${stillPending === 1 ? "" : "s"} still to earn`,
-          );
-      }),
-  ),
-  "backlog-units-are-found-next-run": property(
-    {
-      units: Schema.Array(
-        Schema.Struct({
-          outcome: Schema.Literals(["passed", "failed"]),
-          cell: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 11 })),
-          runs: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 25 })),
-        }),
-      ).check(Schema.isBetweenLength(1, 6)),
-    },
-    ({ units }) =>
-      Effect.scoped(
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const reports = yield* fs.makeTempDirectoryScoped({ prefix: "backlog-reports-" });
-          const known = yield* fs.makeTempDirectoryScoped({ prefix: "backlog-known-" });
-          const planned = units.map((unit, index) => ({
-            kind: "tests" as const,
-            file: `f${index}.test.ts`,
-            key: `k${index}`,
-            cell: unit.cell,
-            part: 0,
-            runs: unit.runs,
-            estimatedMs: 60_000,
-            cacheKey: `gate-adm-v2-tests-k${index}-c${unit.cell}-p0`,
-          }));
-          for (const [index, unit] of units.entries()) {
-            const directory = path.join(reports, `gate-backlog-${index}-attempt-1`);
-            yield* fs.makeDirectory(directory, { recursive: true });
-            yield* fs.writeFileString(
-              path.join(directory, "admission-unit.json"),
-              Schema.encodeSync(AdmissionUnitResultJson)({
-                kind: "tests",
-                file: planned[index]!.file,
-                key: planned[index]!.key,
-                cacheKey: planned[index]!.cacheKey,
-                plannedRuns: unit.runs,
-                cell: unit.cell,
-                part: 0,
-                outcome: unit.outcome,
-                runs: unit.runs,
-                failedRuns: unit.outcome === "failed" ? 1 : 0,
-                durationMs: 60_000,
-                commit: "c".repeat(40),
-                recordedAt: "2026-11-27T05:00:00.000Z",
-              }),
-            );
-          }
-          expect(yield* recordBacklogUnits(reports, known)).toBe(units.length);
-          const scheduled = scheduleAdmission(
-            planned.map((unit) => ({
-              kind: unit.kind,
-              file: unit.file,
-              key: unit.key,
-              units: [unit],
-            })),
-            readFinishedUnits(known),
-            304,
-          );
-          expect([...scheduled.units.now, ...scheduled.units.later]).toEqual([]);
-          for (const [index, unit] of units.entries())
-            expect(scheduled.plans[index]!.state).toBe(
-              unit.outcome === "passed" ? "reused" : "failed",
-            );
-        }),
-      ).pipe(Effect.provide(NodeServices.layer)),
-    { runs: 20 },
+    ({ cause, headJourneys }) => Effect.sync(() => judgeProductFailure(cause, headJourneys)),
   ),
 });

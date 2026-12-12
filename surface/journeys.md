@@ -4,17 +4,17 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
-| `local-web`     | 138       | 107            | 25      | 6       |
-| `cloud-web`     | 215       | 128            | 82      | 5       |
-| `self-host-web` | 194       | 115            | 74      | 5       |
-| `local-api`     | 26        | 19             | 7       | 0       |
-| `cloud-api`     | 24        | 19             | 5       | 0       |
-| `self-host-api` | 24        | 17             | 7       | 0       |
+| `local-web`     | 137       | 107            | 25      | 5       |
+| `cloud-web`     | 224       | 130            | 90      | 4       |
+| `self-host-web` | 196       | 115            | 77      | 4       |
+| `local-api`     | 27        | 19             | 7       | 1       |
+| `cloud-api`     | 39        | 19             | 9       | 11      |
+| `self-host-api` | 25        | 17             | 7       | 1       |
 | `desktop`       | 36        | 0              | 1       | 35      |
-| `cli`           | 69        | 59             | 10      | 0       |
+| `cli`           | 77        | 61             | 13      | 3       |
 | `mcp`           | 25        | 23             | 2       | 0       |
 | `docs`          | 4         | 0              | 0       | 4       |
-| `marketing`     | 7         | 0              | 0       | 7       |
+| `marketing`     | 11        | 0              | 1       | 10      |
 
 ## `local-web`: Local web dashboard
 
@@ -124,9 +124,10 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `connections.manage-connections/revoke-connection` (works): journey `manage-connections.revoke`
 - `desktop.app-permissions/grant-and-deny` (works): none
 - `desktop.app-permissions/start-at-login` (works): none
-- `desktop.installed-apps/install-from-browser` (works): none
+- `desktop.installed-apps/install-from-browser` (works): blocked: Install as app shows only on an app with a page, which lab does not have; and Open in Executor needs a desktop driver to receive the install link
 - `desktop.installed-apps/install-in-desktop` (works): none
 - `desktop.installed-apps/not-available` (refuses): none
+- `desktop.installed-apps/other-platforms-over-dialog` (works): blocked: Install as app shows only on an app with a page, which lab does not have; and Other platforms shows only in a browser that reads as Mac or Windows, while journeys drive Linux Chromium, where the dialog shows its Mac and Windows downloads inline and no Other platforms
 - `desktop.updates/update-ready` (works): none
 - `local.open-dashboard/cli-opens-dashboard` (works): journey `open-dashboard.cli-opens-browser`
 - `local.open-dashboard/desktop-opens-browser` (works): blocked: needs the desktop driver to choose File › Open in browser
@@ -134,8 +135,6 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `local.open-dashboard/server-down-offers-retry` (fails): journey `open-dashboard.server-down`
 - `local.open-dashboard/unconnected-browser-is-told-how` (refuses): journey `open-dashboard.unconnected`
 - `local.open-dashboard/used-link-is-refused` (refuses): journey `open-dashboard.connect`
-- `local.owner-migration/failed-move-reported` (fails): blocked: needs a Local data directory that holds records of another owner from an earlier version; no current product path creates them, and lab has no seeded data directory
-- `local.owner-migration/waiting-records-explained` (works): blocked: needs a Local data directory that holds records of another owner from an earlier version; no current product path creates them, and lab has no seeded data directory
 - `skills.edit-skills/deploy-fails-after-save` (fails): journey `edit-skills.deploy-fails`
 - `skills.edit-skills/discard` (works): journey `edit-skills.discard`
 - `skills.edit-skills/first-skill` (works): journey `edit-skills.first-skill`
@@ -286,9 +285,10 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `connections.manage-connections/revoke-connection` (works): blocked: product defect: nobody can tell when a new organisation is ready (its default app, the person's access to it and their managed account are created in the background, and no answer, stream or flag says it has finished): on a new Cloud organisation, pages that show what provisioning creates read as settled before it lands. Accounts read as settled with No accounts available and later listed Your Executor access (3 of 3 fresh organisations); Tokens listed the Executor app's key in one run and not in the other at the same point; Connections and New connection list the default Executor app only once it installs; Settings shows the app and account counts (the known case); a group's page lists the Executor app once it installs. Nothing on these pages reads provisioning state, so no settle signal can be truthful. Evidence is listed in the hosted-b journeys report.
 - `desktop.app-permissions/grant-and-deny` (works): none
 - `desktop.app-permissions/start-at-login` (works): none
-- `desktop.installed-apps/install-from-browser` (works): none
+- `desktop.installed-apps/install-from-browser` (works): blocked: Install as app shows only on an app whose authored ui/ page is ready, and no web journey opens such an app; and Open in Executor needs a desktop driver to receive the install link
 - `desktop.installed-apps/install-in-desktop` (works): none
 - `desktop.installed-apps/not-available` (refuses): none
+- `desktop.installed-apps/other-platforms-over-dialog` (works): blocked: Install as app shows only on an app whose authored ui/ page is ready, and no web journey opens such an app; and Other platforms shows only in a browser that reads as Mac or Windows, while journeys drive Linux Chromium, where the dialog shows its Mac and Windows downloads inline and no Other platforms
 - `organizations.create-organization/create-with-name` (works): journey `create-organization.name-cloud`
 - `organizations.create-organization/invalid-details-refused` (refuses): journey `create-organization.blank-cloud`
 - `organizations.create-organization/preparing-fails-with-retry` (fails): blocked: needs a way for a journey to make preparing the team details fail; the lab has no fault seam for the hosted products, and the product shows this only when that request fails
@@ -339,9 +339,17 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `profile.tokens/old-address-redirects` (works): blocked: product defect: nobody can tell when a new organisation is ready (its default app, the person's access to it and their managed account are created in the background, and no answer, stream or flag says it has finished): on a new Cloud organisation, pages that show what provisioning creates read as settled before it lands. Accounts read as settled with No accounts available and later listed Your Executor access (3 of 3 fresh organisations); Tokens listed the Executor app's key in one run and not in the other at the same point; Connections and New connection list the default Executor app only once it installs; Settings shows the app and account counts (the known case); a group's page lists the Executor app once it installs. Nothing on these pages reads provisioning state, so no settle signal can be truthful. Evidence is listed in the hosted-b journeys report.
 - `profile.tokens/revoke-token` (works): blocked: product defect: nobody can tell when a new organisation is ready (its default app, the person's access to it and their managed account are created in the background, and no answer, stream or flag says it has finished): on a new Cloud organisation, pages that show what provisioning creates read as settled before it lands. Accounts read as settled with No accounts available and later listed Your Executor access (3 of 3 fresh organisations); Tokens listed the Executor app's key in one run and not in the other at the same point; Connections and New connection list the default Executor app only once it installs; Settings shows the app and account counts (the known case); a group's page lists the Executor app once it installs. Nothing on these pages reads provisioning state, so no settle signal can be truthful. Evidence is listed in the hosted-b journeys report.
 - `publishing.publish/fix-before-publishing` (refuses): journey `hosted-publish.fix-first`
+- `publishing.publish/listing-icon` (works): blocked: needs a Cloud app whose real build declares an inline icon, then a published commit of only package.json, and the icon shows only as the image /api/registry/icon serves and the preview card draws, which no checkpoint compares; proven by the publishing listing-icon invariants instead
+- `publishing.publish/listing-preview` (works): journey `hosted-publish.publish`
 - `publishing.publish/name-in-another-scope` (refuses): journey `hosted-publish.other-scope`
 - `publishing.publish/only-admins-publish` (refuses): journey `hosted-publish.member-cloud`
 - `publishing.publish/publish-commit` (works): journey `hosted-publish.publish`
+- `publishing.publish/reopen-shows-latest-files` (works): journey `hosted-publish.reopen-after-fix`
+- `publishing.signed-packages/agent-prompt` (works): blocked: product defect: nobody can tell when a new organisation is ready (its default app, the person's access to it and their managed account are created in the background, and no answer, stream or flag says it has finished): on a new Cloud organisation, pages that show what provisioning creates read as settled before it lands. Accounts read as settled with No accounts available and later listed Your Executor access (3 of 3 fresh organisations); Tokens listed the Executor app's key in one run and not in the other at the same point; Connections and New connection list the default Executor app only once it installs; Settings shows the app and account counts (the known case); a group's page lists the Executor app once it installs. Nothing on these pages reads provisioning state, so no settle signal can be truthful. Evidence is listed in the hosted-b journeys report.
+- `publishing.signed-packages/claim-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/domain-mismatch` (refuses): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/publisher-identity` (works): blocked: product defect: nobody can tell when a new organisation is ready (its default app, the person's access to it and their managed account are created in the background, and no answer, stream or flag says it has finished): on a new Cloud organisation, pages that show what provisioning creates read as settled before it lands. Accounts read as settled with No accounts available and later listed Your Executor access (3 of 3 fresh organisations); Tokens listed the Executor app's key in one run and not in the other at the same point; Connections and New connection list the default Executor app only once it installs; Settings shows the app and account counts (the known case); a group's page lists the Executor app once it installs. Nothing on these pages reads provisioning state, so no settle signal can be truthful. Evidence is listed in the hosted-b journeys report.
+- `publishing.signed-packages/remove-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
 - `sign-in.cli-sign-in/apps-use-login` (works): journey `cli-sign-in.approved-cloud`
 - `sign-in.cli-sign-in/choose-apps-and-approvals` (works): journey `cli-sign-in.approved-cloud`
 - `sign-in.cli-sign-in/code-approved-in-browser` (works): journey `cli-sign-in.approved-cloud`
@@ -497,9 +505,10 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `connections.manage-connections/revoke-connection` (works): journey `hosted-manage-connections.revoke-self-host`
 - `desktop.app-permissions/grant-and-deny` (works): none
 - `desktop.app-permissions/start-at-login` (works): none
-- `desktop.installed-apps/install-from-browser` (works): none
+- `desktop.installed-apps/install-from-browser` (works): blocked: Install as app shows only on an app whose authored ui/ page is ready, and no web journey opens such an app; and Open in Executor needs a desktop driver to receive the install link
 - `desktop.installed-apps/install-in-desktop` (works): none
 - `desktop.installed-apps/not-available` (refuses): none
+- `desktop.installed-apps/other-platforms-over-dialog` (works): blocked: Install as app shows only on an app whose authored ui/ page is ready, and no web journey opens such an app; and Other platforms shows only in a browser that reads as Mac or Windows, while journeys drive Linux Chromium, where the dialog shows its Mac and Windows downloads inline and no Other platforms
 - `install.self-host-update/notice-when-newer` (works): blocked: needs the self-host container started with a release EXECUTOR_BUILD_VERSION (the lab image is built as lab, which turns the check off), the npm registry stand-in serving /-/package/executor/dist-tags with a newer release, and a signal for when the background check has answered (the dashboard reads a value that check fills in later)
 - `install.self-host-update/update-steps` (works): blocked: needs the self-host container started with a release EXECUTOR_BUILD_VERSION (the lab image is built as lab, which turns the check off), the npm registry stand-in serving /-/package/executor/dist-tags with a newer release, and a signal for when the background check has answered (the dashboard reads a value that check fills in later)
 - `organizations.groups/add-members` (works): journey `groups.manage-self-host`
@@ -538,6 +547,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `profile.tokens/old-address-redirects` (works): journey `tokens.old-url-self-host`
 - `profile.tokens/revoke-token` (works): journey `tokens.manage-self-host`
 - `publishing.publish/fix-before-publishing` (refuses): blocked: map and product disagree: self-host reads published apps from the public registry and has no registry of its own, so Publish is disabled with Publishing is not available on this server. for every person (packages/sdk/src/implementation/registry.ts answers publishing: false); no listing can be published, refused or limited to admins on self-host
+- `publishing.publish/listing-preview` (works): blocked: map and product disagree: self-host reads published apps from the public registry and has no registry of its own, so Publish is disabled with Publishing is not available on this server. for every person (packages/sdk/src/implementation/registry.ts answers publishing: false); no listing can be published, refused or limited to admins on self-host
 - `publishing.publish/name-in-another-scope` (refuses): blocked: map and product disagree: self-host reads published apps from the public registry and has no registry of its own, so Publish is disabled with Publishing is not available on this server. for every person (packages/sdk/src/implementation/registry.ts answers publishing: false); no listing can be published, refused or limited to admins on self-host
 - `publishing.publish/only-admins-publish` (refuses): blocked: map and product disagree: self-host reads published apps from the public registry and has no registry of its own, so Publish is disabled with Publishing is not available on this server. for every person (packages/sdk/src/implementation/registry.ts answers publishing: false); no listing can be published, refused or limited to admins on self-host
 - `publishing.publish/publish-commit` (works): blocked: map and product disagree: self-host reads published apps from the public registry and has no registry of its own, so Publish is disabled with Publishing is not available on this server. for every person (packages/sdk/src/implementation/registry.ts answers publishing: false); no listing can be published, refused or limited to admins on self-host
@@ -597,6 +607,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `local.open-dashboard/api-pair` (works): journey `api-runtime.pair-local`
 - `publishing.install-published/api-registry` (works): blocked: needs a registry stand-in: Local lists, installs and publishes through the hosted registry at EXECUTOR_REGISTRY_URL, by default the public Executor origin, which a no-network journey cannot reach
 - `publishing.publish/api-publish` (works): blocked: needs a registry stand-in: Local lists, installs and publishes through the hosted registry at EXECUTOR_REGISTRY_URL, by default the public Executor origin, which a no-network journey cannot reach
+- `publishing.signed-packages/no-package-registry` (refuses): none
 - `skills.read-skills/api-read` (works): journey `api-runtime.skills-local`
 - `tools.browse-tools/api-list` (works): journey `api-runtime.tools-local`
 - `tools.find-and-call/api-call` (works): blocked: map and product disagree: the proof says the call is recorded like a call made over MCP, but Local keeps no record of tool calls a client can read (tool-call activity exists on Cloud and self-host only, and Local's dashboard has no activity page), so the API call's result can be shown but not the record the map names
@@ -623,6 +634,21 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `automation.webhooks/api-subscribe` (works): blocked: map and product disagree: the map says the API subscribes an app to a webhook and removes the subscription; on Cloud, POST /apps/:app/webhooks answers the subscription active at once and the app's Webhooks tab lists it (issues, active), and DELETE /apps/:app/webhooks/:subscription unregisters the hook at the service (the GitHub stand-in received DELETE /repos/admin/notes/hooks/1 and answered 204), but the subscription is kept: the DELETE answers it with status stopped and GET /apps/:app/webhooks still lists it as stopped. This is the same disagreement as automation.webhook-setup/remove, where after Confirm removal the Webhooks tab still lists the subscription as stopped; whether stopped counts as removed is the owner's to say
 - `automation.workflows/api-start` (works): journey `api-runtime.workflows-cloud`
 - `publishing.publish/api-publish` (works): journey `api-runtime.publish-cloud`
+- `publishing.signed-packages/atproto-reads` (works): none
+- `publishing.signed-packages/claim-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/domain-mismatch` (refuses): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/identity-changed` (refuses): blocked: needs one organization's publishing handle to pass to another organization; Cloud gives a slug to only one organization at a time and no surface hands a removed organization's slug to another, so the resolver's refusal is proven by the package registry's identity invariant instead
+- `publishing.signed-packages/invalid-domain` (refuses): none
+- `publishing.signed-packages/new-format-icon` (works): none
+- `publishing.signed-packages/package-bound-to-app` (refuses): none
+- `publishing.signed-packages/private-package` (works): none
+- `publishing.signed-packages/publish-signed-version` (works): none
+- `publishing.signed-packages/publisher-identity` (works): none
+- `publishing.signed-packages/remove-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/removed-organization` (refuses): none
+- `publishing.signed-packages/unclaimed-domain` (refuses): none
+- `publishing.signed-packages/version-immutable` (refuses): none
+- `publishing.signed-packages/yank-version` (works): none
 - `sign-in.cli-sign-in/api-context` (works): journey `api-runtime.context-cloud`
 - `skills.read-skills/api-read` (works): journey `api-runtime.skills-cloud`
 - `tools.browse-tools/api-list` (works): journey `api-runtime.tools-cloud`
@@ -650,6 +676,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `automation.webhooks/api-subscribe` (works): blocked: product gap: on self-host an app's own requests reach only public addresses, so the app cannot register a hook with, or call, a stand-in service; the only setting that lets them admits every private address. Needs app egress on self-host that honours the same exact allowed origins Executor's own egress does
 - `automation.workflows/api-start` (works): journey `api-runtime.workflows-self-host`
 - `publishing.publish/api-publish` (works): blocked: map and product disagree: the map says self-host's API previews and publishes a commit, but self-host has no registry of its own and reads published apps from the public one; its registry answers publishing: false (packages/sdk/src/implementation/registry.ts), and the dashboard disables Publish with Publishing is not available on this server
+- `publishing.signed-packages/no-package-registry` (refuses): none
 - `sign-in.cli-sign-in/api-context` (works): journey `api-runtime.context-self-host`
 - `skills.read-skills/api-read` (works): journey `api-runtime.skills-self-host`
 - `tools.browse-tools/api-list` (works): journey `api-runtime.tools-self-host`
@@ -744,6 +771,11 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `publishing.publish/name-in-another-scope` (refuses): journey `cli-sign-in.publish-refused-cloud`
 - `publishing.publish/publish-commit` (works): journey `cli-sign-in.publish-cloud`
 - `publishing.publish/unpublish` (works): journey `cli-sign-in.publish-cloud`
+- `publishing.signed-packages/claim-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/domain-mismatch` (refuses): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
+- `publishing.signed-packages/invalid-domain` (refuses): journey `cli-sign-in.signed-package-cloud`
+- `publishing.signed-packages/publisher-identity` (works): journey `cli-sign-in.signed-package-cloud`
+- `publishing.signed-packages/remove-custom-domain` (works): blocked: needs a public HTTPS domain whose /.well-known/atproto-did the Cloud under test fetches; Cloud fetches only public HTTPS origins and the lab has no stand-in domain it reaches, so verifying, refusing and removing a claimed domain are proven by the package registry's custom-domain invariants, which serve each domain's /.well-known/atproto-did from a stand-in HTTP client
 - `sign-in.cli-sign-in/apps-command-no-sign-in-host` (refuses): journey `cli-sign-in.apps-no-sign-in-host`
 - `sign-in.cli-sign-in/apps-use-login` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`
 - `sign-in.cli-sign-in/apps-without-sign-in` (refuses): journey `cli-sign-in.no-sign-in-cloud`, `cli-sign-in.no-sign-in-self-host`
@@ -751,6 +783,9 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `sign-in.cli-sign-in/code-approved-in-browser` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`
 - `sign-in.cli-sign-in/denied-code` (refuses): journey `cli-sign-in.denied-cloud`, `cli-sign-in.denied-self-host`
 - `sign-in.cli-sign-in/logout` (works): journey `cli-sign-in.logout-cloud`, `cli-sign-in.logout-self-host`
+- `sign-in.cli-sign-in/renewal-host-failed` (fails): none
+- `sign-in.cli-sign-in/renewal-refused` (refuses): none
+- `sign-in.cli-sign-in/stays-signed-in` (works): none
 - `sign-in.cli-sign-in/whoami` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`, `cli-sign-in.whoami`
 - `skills.read-skills/list-skills` (works): journey `read-skills.cli`
 - `skills.read-skills/read-skill` (works): journey `read-skills.cli`
@@ -807,6 +842,10 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `install.agent-readable-site/pricing-text` (works): none
 - `install.agent-readable-site/setup-prompt` (works): none
 - `publishing.app-directory/browse` (works): none
-- `publishing.app-directory/copy-link` (works): none
+- `publishing.app-directory/canonical-url` (works): none
+- `publishing.app-directory/catalog-templates` (works): blocked: needs hosted support for the catalog stand-in: the harness hands the lab's catalog feed (EXECUTOR_CATALOG_URL) only to a Local instance, so the journeys' Cloud API reads no catalog and its Explore lists no templates; listing, deduplicating, looking up and reading a template's README from a stand-in feed are proven by the explore catalog invariants instead
+- `publishing.app-directory/preview-card` (works): none
+- `publishing.app-directory/publisher-profile` (works): none
 - `publishing.app-directory/read-source` (works): none
+- `publishing.app-directory/unknown-publisher` (refuses): none
 - `publishing.app-directory/unpublished-app` (refuses): none

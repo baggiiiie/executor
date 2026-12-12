@@ -11,19 +11,17 @@ A pull request has one required result: the `gate` check. For the pushed commit 
 
 - **checks**: every step of `bun run check`, from the one list in `ci/src/contracts/checks.ts`;
 - **tests**: `bun run test`, and `bun run test:hosted` for the hosted tests;
-- **journeys**: the journeys the change reaches, on the change (the **head** side) and on the commit
-  it merges into (the **base** side), in a pinned browser image. A head-side failure fails the gate;
-  a base-side failure only leaves that comparison without a "before";
-- **admission**: new or changed test files and journeys, run many times across the conditions in
-  `ci/src/contracts/admission.ts`.
+- **journeys**: the journeys the change reaches, on the change (the **head**), in a pinned browser
+  image. A failing journey fails the gate.
 
 **The plan.** `bun run ci gate-plan --base-ref <branch>` prints what the gate would run for your
 commits and why each journey was chosen. A journey is planned when its own files, its feature's map
 file or the code its product runs changed, when the surface snapshots name an entrypoint its
 feature claims, or when the journey harness changed (the paths are `journeyHarnessPaths` in
 `ci/src/contracts/gate-paths.ts`). On the default branch every journey runs. A checkpoint is
-expected to change exactly when its recording changed in the same commit; one that changes when
-the plan expected no change fails the gate.
+expected to change exactly when its recording changed in the same commit; a journey asserts every
+checkpoint against its committed recording, so one that changes without its recording fails the
+gate.
 
 **Reuse.** The gate keeps each step's result under a key made from the step's command, the machine's
 platform and the step's inputs, and reuses it when a later run has the same key
@@ -56,6 +54,10 @@ These no longer exist, and nothing replaces them:
 - a Cloud test stage per pull request, and the scheduled removal of such stages (private previews
   of a checkout are `bun run ci preview`);
 - the workflow that builds the patched Bun runtime (`scripts/releases/bun-runtime/README.md`).
+- admission: running each new or changed test file and journey many times under perturbed
+  conditions (CPU starvation, worker counts, time zones) before the gate passed it;
+- journeys on the base commit: the gate runs journeys on the change only, so a proof's screenshot
+  pairs have no before, and `bun run journeys` always asserts the committed recordings.
 
 ## After a push
 

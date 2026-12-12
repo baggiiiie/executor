@@ -13,7 +13,7 @@ import { migrateOrganizationRemovals } from "./organization-removal-schema.ts";
 import { migrateApiKeyMemberships } from "./api-key-membership-schema.ts";
 import { queueExecutorAppUpgrades } from "./executor-app-upgrades.ts";
 import { migrateAppAccountLinks } from "./app-account-schema.ts";
-import { migrateToolCallLog } from "./tool-call-log.ts";
+import { migrateToolCallLog } from "./tool-call-log-migration.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
 import {
   buildOAuthTokenIndexesConcurrently,
@@ -108,6 +108,22 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   "11_tool_call_log": migrateToolCallLog,
   "12_personal_accounts": migratePersonalAccounts,
   "13_oauth_token_indexes": migrateOAuthTokenIndexes,
+  "14_drop_account_groups": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`drop table if exists hosted_account_groups`;
+  }),
+  "15_drop_personal_accounts_backup": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`drop table if exists hosted_personal_accounts_backup`;
+    yield* sql`alter table hosted_account_access alter column kind set default 'personal'`;
+    yield* sql`alter table hosted_connection_access alter column destination drop not null`;
+  }),
+  "16_drop_dead_account_and_connection_cols": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`alter table hosted_account_access drop column if exists kind,
+      drop column if exists audience, drop column if exists revision`;
+    yield* sql`alter table hosted_connection_access drop column if exists destination`;
+  }),
 });
 
 const migrationLock = 641028113;
