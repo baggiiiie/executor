@@ -34,6 +34,8 @@ import {
   sourceFileBytes,
 } from "@executor-js/app-atproto";
 import {
+  activeId,
+  sourceFilesEqual,
   AppId,
   AppSlug,
   AppSlugTaken,
@@ -191,10 +193,25 @@ const nameAddressHolder = (
     Effect.orElseSucceed(() => error),
     Effect.flatMap(Effect.fail),
   );
-const workspaceSource = (id: AppId) =>
+const workspaceSource = (id: AppId, view: "source" | "display") =>
   Effect.gen(function* () {
     const { app, host, metadata } = yield* authoring(id);
     const source = yield* host.executor.apps.workspace({ owner: app.owner, app: id });
+    const version = activeId(app);
+    const live =
+      version === null || view === "display"
+        ? null
+        : yield* Effect.gen(function* () {
+            const input = { owner: app.owner, app: id, version };
+            const { sourceCommit } = yield* host.executor.apps.version(input);
+            const current =
+              sourceCommit === source.revision.commit ||
+              (yield* host.executor.apps.source(input).pipe(
+                Effect.map(({ files }) => sourceFilesEqual(files, source.files)),
+                Effect.orElseSucceed(() => null),
+              ));
+            return { version, sourceCommit, current };
+          }).pipe(Effect.orElseSucceed(() => ({ version, sourceCommit: null, current: null })));
     const { canPublish, ...fields } = metadata;
     return {
       ...source,
@@ -209,6 +226,7 @@ const workspaceSource = (id: AppId) =>
               commit: source.revision.commit,
             })
           : null,
+      ...(view === "source" ? { live } : {}),
     };
   });
 const packageRegistry = Effect.serviceOption(PackageRegistryHost).pipe(
@@ -322,9 +340,9 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("authoring", ({ params }) =>
         authoring(params.app).pipe(Effect.map(({ metadata }) => metadata)),
       )
-      .handle("source", ({ params }) => workspaceSource(params.app))
+      .handle("source", ({ params }) => workspaceSource(params.app, "source"))
       .handle("sourceDisplay", ({ params }) =>
-        workspaceSource(params.app).pipe(Effect.flatMap(sourceDisplay)),
+        workspaceSource(params.app, "display").pipe(Effect.flatMap(sourceDisplay)),
       )
       .handle("sourceDisplayFile", ({ params, query }) =>
         Effect.gen(function* () {
@@ -359,14 +377,29 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
             app: app.id,
             ...payload,
           });
+          const files = payload.files;
+          const differs =
+            files !== undefined &&
+            app.repository !== null &&
+            (yield* host.executor.apps.workspace({ owner: app.owner, app: app.id }).pipe(
+              Effect.map((working) => !sourceFilesEqual(working.files, files)),
+              Effect.orElseSucceed(() => false),
+            ));
+          const warnings = differs
+            ? [
+                ...(deployed.warnings ?? []),
+                {
+                  code: "WorkingSourceOutOfSync",
+                  message:
+                    "The deployed files differ from the working branch. Deploying files did not save them to Git.",
+                },
+              ]
+            : deployed.warnings;
           return {
             app: yield* projectApp(host, deployed.app, identity),
             version: deployed.version,
-            ...(deployed.accountChanges === undefined
-              ? deployed.warnings === undefined
-                ? {}
-                : { warnings: deployed.warnings }
-              : newFormatDeployFacts(deployed)),
+            ...newFormatDeployFacts(deployed),
+            ...(warnings === undefined ? {} : { warnings }),
           };
         }),
       )

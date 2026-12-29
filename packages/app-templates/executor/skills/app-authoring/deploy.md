@@ -326,8 +326,8 @@ with `body: { commit: source.revision.commit }`.
 To change the app, read its working source and save the complete file list with
 `expected: source.revision.commit` and a commit message. Deploy the
 `revision.commit` that `appManagement.commit` returns with `body: { commit }`,
-not the `expected` commit you read before editing, or deploy a complete file
-list with `body: { files }`. Supply exactly one. `appManagement.deploy` takes
+not the `expected` commit you read before editing. Deploying `body: { files }`
+instead leaves the working branch unchanged. `appManagement.deploy` takes
 the app ID in `path` and does not accept `name`, `expected` or
 `expectedVersion`. Commits and Git pushes do not change the running version. A copy is another normal app with fresh Git history and no accounts or app data.
 Running apps copy their deployed source and deploy the copy. Unfinished apps copy
@@ -493,13 +493,19 @@ domain need an organization admin.
 
 Use the shared commit and deploy workflow to edit an existing app. `appManagement.source`
 reads working Git source; `apps.source` reads immutable deployed source. Saving
-one does not change the other. Read both when you need to compare pending edits
-with the running app.
+one does not change the other. `live` is null before the first deploy. If
+`live.current` is false (different files) or null (unknown), compare both
+sources and reconcile live changes with pending Git edits before saving.
+Neither side is necessarily newer. Older servers omit `live`; check the
+running source separately on those servers.
 
 ```js
 const executor = tools.executor;
 const path = { organization: "<approved-organization-id>", app: "<app-id>" };
 const source = await executor.appManagement.source({ path });
+if (source.live !== null && source.live?.current !== true) {
+  throw new Error("Compare the working files with apps.source before editing.");
+}
 const entry = source.files.find((file) => file.path === "index.ts");
 if (!entry || entry.content.split("<exact old text>").length !== 2) {
   throw new Error("Expected one match in index.ts; review the edit.");

@@ -1066,7 +1066,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## apps.source
 
 - title: Source
-- summary: Browse an app's working source and its history, clone it with Git, and save new source as commits without deploying.
+- summary: Browse an app's working source and its history, check whether the files match the live version, clone it with Git, and save new source as commits without deploying.
 - surfaces: `local-web`, `cloud-web`, `self-host-web`, `local-api`, `cloud-api`, `self-host-api`, `cli`
 - reach `local-web` 1: An app › Source › Working source, History, Clone
 - reach `local-web` 1 web-route: `/apps/$appId`

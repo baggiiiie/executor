@@ -14,7 +14,7 @@ export const feature: Feature = {
   id: "apps.source",
   title: "Source",
   summary:
-    "Browse an app's working source and its history, clone it with Git, and save new source as commits without deploying.",
+    "Browse an app's working source and its history, check whether the files match the live version, clone it with Git, and save new source as commits without deploying.",
   reaches: [
     reach(
       "local-web",
