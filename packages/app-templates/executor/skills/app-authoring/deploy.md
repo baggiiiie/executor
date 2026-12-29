@@ -131,10 +131,13 @@ To work on an existing app, fetch its source into a directory.
 `executor apps list` shows app IDs:
 
 ```sh
-executor apps source --app <app-id> > /tmp/source.json
-jq -r .revision.commit /tmp/source.json    # the commit your edits are based on
-node -e 'const fs=require("fs"),p=require("path");for(const f of JSON.parse(fs.readFileSync(0)).files){const t=p.join(process.argv[1],f.path);fs.mkdirSync(p.dirname(t),{recursive:true});fs.writeFileSync(t,f.content)}' ./hello < /tmp/source.json
+executor apps source --app <app-id> --out ./hello
 ```
+
+Keep the printed `revision.commit` as the base for your edits. Check `live`
+before editing: `null` means no deployment. If `live.current` is false or
+unknown, compare the directory with the running version and reconcile both
+sets of changes first. `deploy --files` warns but still proceeds.
 
 Each iteration saves the directory as a commit and deploys it:
 
@@ -496,8 +499,10 @@ reads working Git source; `apps.source` reads immutable deployed source. Saving
 one does not change the other. `live` is null before the first deploy. If
 `live.current` is false (different files) or null (unknown), compare both
 sources and reconcile live changes with pending Git edits before saving.
-Neither side is necessarily newer. Older servers omit `live`; check the
-running source separately on those servers.
+Neither side is necessarily newer. If you already reviewed that live version
+and the difference is your pending work, continue from the saved revision.
+If `live` is missing or `live.version` is null, verify the running version
+separately. Stop if you cannot retrieve the source needed for comparison.
 
 ```js
 const executor = tools.executor;

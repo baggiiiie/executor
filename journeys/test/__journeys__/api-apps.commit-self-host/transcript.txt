@@ -67,7 +67,8 @@
     "gitPath": "/git/<organization>/greeter.git",
     "gitUrl": "http://<loopback>/git/<organization>/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": null
   }
 
 → POST /api/organizations/<organization>/apps/<id:1>/deploy
@@ -140,7 +141,12 @@
     "gitPath": "/git/<organization>/greeter.git",
     "gitUrl": "http://<loopback>/git/<organization>/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": {
+      "version": "<id:4>",
+      "sourceCommit": "<id:3>",
+      "current": true
+    }
   }
 
 → POST /api/organizations/<organization>/apps/<id:1>/commits

@@ -178,6 +178,11 @@ journey(out, ({ cli }) =>
     const target = path.join(cli.directory, "written");
     const written = yield* cli.run(["apps", "source", "--app", app.id, "--out", target]);
     expect(written.exitCode).toBe(0);
+    expect(
+      Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown))(written.rawStdout),
+    ).toMatchObject({
+      live: { version: app.activeVersion, current: false },
+    });
     const expected = { ...sourceFiles(app.version, { skill: true }) };
     for (const [name, content] of Object.entries(expected))
       expect(yield* fs.readFileString(path.join(target, name))).toBe(content);

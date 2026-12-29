@@ -100,7 +100,7 @@ export const AppSourceView = Schema.Struct({
   live: Schema.optionalKey(
     Schema.NullOr(
       Schema.Struct({
-        version: VersionMetadata.fields.id,
+        version: Schema.NullOr(VersionMetadata.fields.id),
         sourceCommit: VersionMetadata.fields.sourceCommit,
         current: Schema.NullOr(Schema.Boolean),
       }),

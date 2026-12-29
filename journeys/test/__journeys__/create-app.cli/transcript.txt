@@ -125,7 +125,8 @@ stdout:
     "gitPath": "/git/local/greeter.git",
     "gitUrl": "http://<loopback>/git/local/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": null
   }
 exit 0
 

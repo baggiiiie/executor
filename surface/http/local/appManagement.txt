@@ -661,7 +661,7 @@ GET /api/apps/:app/workspace  200 application/json.gitUrl: string
 GET /api/apps/:app/workspace  200 application/json.live?: closed object | null
 GET /api/apps/:app/workspace  200 application/json.live?|1.current: boolean | null
 GET /api/apps/:app/workspace  200 application/json.live?|1.sourceCommit: string (pattern "^[a-f0-9]{40}$") | null
-GET /api/apps/:app/workspace  200 application/json.live?|1.version: string (pattern "^dpl_[\\s\\S]+$")
+GET /api/apps/:app/workspace  200 application/json.live?|1.version: string (pattern "^dpl_[\\s\\S]+$") | null
 GET /api/apps/:app/workspace  200 application/json.live?|1: closed object
 GET /api/apps/:app/workspace  200 application/json.namespace: string | null
 GET /api/apps/:app/workspace  200 application/json.publication: closed object | closed object | null

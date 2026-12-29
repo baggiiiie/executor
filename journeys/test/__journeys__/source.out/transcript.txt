@@ -97,7 +97,12 @@ stdout:
     "gitPath": "/git/local/greeter.git",
     "gitUrl": "http://<loopback>/git/local/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": {
+      "version": "<id:3>",
+      "sourceCommit": "<id:4>",
+      "current": true
+    }
   }
 exit 0
 
@@ -121,6 +126,11 @@ stdout:
     "revision": {
       "code": "<id:2>",
       "commit": "<id:6>"
+    },
+    "live": {
+      "version": "<id:3>",
+      "sourceCommit": "<id:4>",
+      "current": false
     },
     "files": 5,
     "out": "<journey>/work/written"

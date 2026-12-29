@@ -29,6 +29,24 @@ const Failure = Schema.Struct({
 journey(cliFiles, ({ cli }) =>
   Effect.gen(function* () {
     const app = yield* deployApp(cli, "Greeter");
+    const source = yield* readSource(cli, app.id);
+    const pending = yield* writeSnapshot(cli, "pending", {
+      ...sourceFiles(app.version),
+      "README.md": "Pending edit",
+    });
+    const saved = yield* cli.run([
+      "apps",
+      "commit",
+      "--app",
+      app.id,
+      "--files",
+      pending,
+      "--expected",
+      source.revision.commit,
+      "--message",
+      "Prepare the skill",
+    ]);
+    expect(saved.exitCode).toBe(0);
     const directory = yield* writeSnapshot(
       cli,
       "with-skill",
@@ -45,6 +63,7 @@ journey(cliFiles, ({ cli }) =>
       "Ship the greeting skill",
     ]);
     expect(deployed.exitCode).toBe(0);
+    expect(deployed.stderr).toContain("the working branch differs from the live version");
     const result = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Deployed))(
       deployed.rawStdout,
     );

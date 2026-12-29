@@ -12,7 +12,11 @@ import { aesGcmCredentials } from "./credentials.ts";
 import { PublicListingIconsHost, hostedExecutorOrigin } from "../contracts/registry.ts";
 import { defaultToolListingPolicy } from "../contracts/declarations.ts";
 import { storedApp } from "./stored-apps.ts";
-import { initializeAppRepository, recoverAppRepositories } from "./initial-source.ts";
+import {
+  initializeAppRepository,
+  readInitialSource,
+  recoverAppRepositories,
+} from "./initial-source.ts";
 import { makeWorkflowRuns } from "./workflows.ts";
 import { Effect } from "effect";
 import type { Digest, SecureRandom } from "effect/crypto";
@@ -206,6 +210,7 @@ export const createExecutor = (
       [WebhookSourceHost]: { tick: webhookSources.tick },
       [WorkflowHost]: workflows.host,
       [RepositoryHost]: {
+        initialFiles: (code) => readInitialSource(blobs, code),
         request: (input, request) =>
           Effect.gen(function* () {
             const app = yield* storedApp(db, input);

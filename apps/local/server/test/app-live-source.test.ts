@@ -37,6 +37,26 @@ tests(declarations, {
       const warning = expect.objectContaining({ code: "WorkingSourceOutOfSync" });
 
       const [entry, manifest] = files("saved");
+      const image = { path: "ui/public/image.bin", encoding: "base64", content: "/wA=" } as const;
+      const withImage = yield* api.create({
+        params: {},
+        payload: { name: "Images", files: [entry, manifest, image] },
+      });
+      const images = { app: withImage.id };
+      const first = yield* api.deploy({
+        params: images,
+        payload: { files: [entry, manifest, { ...image, content: "/wE=" }] },
+      });
+      expect(first.warnings).toContainEqual(warning);
+      expect(first.app.repository).toBeNull();
+      expect((yield* api.source({ params: images })).live?.current).toBe(false);
+      const identical = yield* api.deploy({
+        params: images,
+        payload: { files: [entry, manifest, image] },
+      });
+      expect(identical.warnings ?? []).not.toContainEqual(warning);
+      expect((yield* api.source({ params: images })).live?.current).toBe(true);
+
       const same = yield* api.deploy({ params, payload: { files: [manifest, entry] } });
       expect(same.warnings ?? []).not.toContainEqual(warning);
       expect((yield* api.source({ params })).live).toEqual({

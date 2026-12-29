@@ -103,7 +103,7 @@ export const feature: Feature = {
       id: "deploy-files-from-cli",
       outcome: "works",
       observed:
-        "executor apps deploy --files saves a source directory on top of the working source and deploys it.",
+        "executor apps deploy --files warns when working source differs from the live version or the comparison is unavailable, then saves and deploys the directory.",
       proof:
         "History shows a commit with the given message, and that commit is the active version.",
       surfaces: ["cli"],

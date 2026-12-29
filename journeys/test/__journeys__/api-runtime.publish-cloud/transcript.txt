@@ -85,7 +85,8 @@
         "page": false,
         "preview": false
       }
-    }
+    },
+    "live": null
   }
 
 → POST /api/organizations/<organization>/apps/<id:1>/publication

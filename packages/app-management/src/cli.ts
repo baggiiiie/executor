@@ -858,7 +858,12 @@ export const appsCommand = <E = never, R = never>(
                   }
                   yield* Console.log(
                     JSON.stringify(
-                      { revision: source.revision, files: source.files.length, out },
+                      {
+                        revision: source.revision,
+                        live: source.live,
+                        files: source.files.length,
+                        out,
+                      },
                       null,
                       2,
                     ),
@@ -995,6 +1000,12 @@ export const appsCommand = <E = never, R = never>(
                     );
                     const local = yield* readAppSource(Option.getOrThrow(args.files));
                     const head = yield* workingSource(host, args.organization, args.app);
+                    if (head.live !== null && head.live?.current !== true)
+                      yield* Console.error(
+                        head.live?.current === false
+                          ? "Warning: the working branch differs from the live version. Deploying this directory may overwrite live changes."
+                          : "Warning: could not compare the working branch with the live version. Deploying this directory may overwrite live changes.",
+                      );
                     const saved = yield* saveSource({
                       host,
                       organization: args.organization,

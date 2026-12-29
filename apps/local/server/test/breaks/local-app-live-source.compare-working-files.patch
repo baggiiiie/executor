@@ -1,12 +1,12 @@
 diff --git a/packages/app-management/src/http.ts b/packages/app-management/src/http.ts
 --- a/packages/app-management/src/http.ts
 +++ b/packages/app-management/src/http.ts
-@@ -207,7 +207,7 @@
-             const current =
-               sourceCommit === source.revision.commit ||
-               (yield* host.executor.apps.source(input).pipe(
--                Effect.map(({ files }) => sourceFilesEqual(files, source.files)),
-+                Effect.map(({ files }) => sourceCommit !== null && sourceFilesEqual(files, source.files)),
-                 Effect.orElseSucceed(() => null),
-               ));
-             return { version, sourceCommit, current };
+@@ -241,7 +241,7 @@
+             return {
+               version: active,
+               sourceCommit,
+-              current: files === null ? null : yield* sameFiles(files, source.files),
++              current: files === null ? null : sourceCommit !== null && (yield* sameFiles(files, source.files)),
+             };
+           }).pipe(
+             Effect.orElseSucceed(() => ({
