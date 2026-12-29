@@ -43,6 +43,7 @@ import {
   type Executor,
   AccountNotFound,
   AppNotFound,
+  VersionNotFound,
   createExecutor,
   httpEventSender,
   makeDeclarationCache,
@@ -404,7 +405,13 @@ export const localApi = (
         appsPlatform,
         agentToolCallLog,
       );
+      const newFormat = appsPlatform
+        ? appsHostDashboard(executor, { caller: Effect.succeed(localOperator) })
+        : undefined;
+      const shown = (seen: Executor) =>
+        newFormat === undefined ? seen : viewAsExecutor(newFormat.view(seen));
       const api = observed("api");
+      const readSource = shown(api).apps.source;
       const linked = linkedOperation(sql, api);
       const programmatic = Layer.mergeAll(
         HttpRouter.add(
@@ -446,6 +453,14 @@ export const localApi = (
               webhooks: { ...api.webhooks, definitions: linked(api.webhooks.definitions) },
               apps: {
                 ...api.apps,
+                source: (input) =>
+                  readSource(input).pipe(
+                    Effect.filterOrFail(
+                      (version) =>
+                        input.versionOwner === undefined || version.owner === input.versionOwner,
+                      (version) => new VersionNotFound({ app: input.app, version: version.id }),
+                    ),
+                  ),
                 workflows: { ...api.apps.workflows, list: linked(api.apps.workflows.list) },
                 workflowRuns: {
                   ...api.apps.workflowRuns,
@@ -568,11 +583,6 @@ export const localApi = (
         HttpRouter.add("GET", "/mcp/*", notFound),
         HttpRouter.add("GET", "*", ui.page),
       ).pipe(Layer.provide(appOriginAccess.layer), Layer.provide(privateResponses.layer));
-      const newFormat = appsPlatform
-        ? appsHostDashboard(executor, { caller: Effect.succeed(localOperator) })
-        : undefined;
-      const shown = (seen: Executor) =>
-        newFormat === undefined ? seen : viewAsExecutor(newFormat.view(seen));
       const dashboardApi = dashboard(
         shown(observed("dashboard")),
         sql,
