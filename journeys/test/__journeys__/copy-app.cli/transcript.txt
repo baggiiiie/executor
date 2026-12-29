@@ -119,7 +119,12 @@ stdout:
     "gitPath": "/git/local/greeter.git",
     "gitUrl": "http://<loopback>/git/local/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": {
+      "version": "<id:3>",
+      "sourceCommit": "<id:4>",
+      "current": true
+    }
   }
 exit 0
 
@@ -144,7 +149,12 @@ stdout:
     "gitPath": "/git/local/greeter-copy.git",
     "gitUrl": "http://<loopback>/git/local/greeter-copy.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": {
+      "version": "<id:8>",
+      "sourceCommit": null,
+      "current": true
+    }
   }
 exit 0
 
@@ -219,7 +229,12 @@ stdout:
     "gitPath": "/git/local/greeter.git",
     "gitUrl": "http://<loopback>/git/local/greeter.git",
     "canEdit": true,
-    "publication": null
+    "publication": null,
+    "live": {
+      "version": "<id:3>",
+      "sourceCommit": "<id:4>",
+      "current": true
+    }
   }
 exit 0
 

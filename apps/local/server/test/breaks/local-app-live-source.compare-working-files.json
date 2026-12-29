@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "A file deployment has no source commit even when the deployed files match the working branch."
+}

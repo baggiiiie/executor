@@ -131,10 +131,13 @@ To work on an existing app, fetch its source into a directory.
 `executor apps list` shows app IDs:
 
 ```sh
-executor apps source --app <app-id> > /tmp/source.json
-jq -r .revision.commit /tmp/source.json    # the commit your edits are based on
-node -e 'const fs=require("fs"),p=require("path");for(const f of JSON.parse(fs.readFileSync(0)).files){const t=p.join(process.argv[1],f.path);fs.mkdirSync(p.dirname(t),{recursive:true});fs.writeFileSync(t,f.content)}' ./hello < /tmp/source.json
+executor apps source --app <app-id> --out ./hello
 ```
+
+Keep the printed `revision.commit` as the base for your edits. Check `live`
+before editing: `null` means no deployment. If `live.current` is false or
+unknown, compare the directory with the running version and reconcile both
+sets of changes first. `deploy --files` warns but still proceeds.
 
 Each iteration saves the directory as a commit and deploys it:
 
@@ -326,8 +329,8 @@ with `body: { commit: source.revision.commit }`.
 To change the app, read its working source and save the complete file list with
 `expected: source.revision.commit` and a commit message. Deploy the
 `revision.commit` that `appManagement.commit` returns with `body: { commit }`,
-not the `expected` commit you read before editing, or deploy a complete file
-list with `body: { files }`. Supply exactly one. `appManagement.deploy` takes
+not the `expected` commit you read before editing. Deploying `body: { files }`
+instead leaves the working branch unchanged. `appManagement.deploy` takes
 the app ID in `path` and does not accept `name`, `expected` or
 `expectedVersion`. Commits and Git pushes do not change the running version. A copy is another normal app with fresh Git history and no accounts or app data.
 Running apps copy their deployed source and deploy the copy. Unfinished apps copy
@@ -493,13 +496,21 @@ domain need an organization admin.
 
 Use the shared commit and deploy workflow to edit an existing app. `appManagement.source`
 reads working Git source; `apps.source` reads immutable deployed source. Saving
-one does not change the other. Read both when you need to compare pending edits
-with the running app.
+one does not change the other. `live` is null before the first deploy. If
+`live.current` is false (different files) or null (unknown), compare both
+sources and reconcile live changes with pending Git edits before saving.
+Neither side is necessarily newer. If you already reviewed that live version
+and the difference is your pending work, continue from the saved revision.
+If `live` is missing or `live.version` is null, verify the running version
+separately. Stop if you cannot retrieve the source needed for comparison.
 
 ```js
 const executor = tools.executor;
 const path = { organization: "<approved-organization-id>", app: "<app-id>" };
 const source = await executor.appManagement.source({ path });
+if (source.live !== null && source.live?.current !== true) {
+  throw new Error("Compare the working files with apps.source before editing.");
+}
 const entry = source.files.find((file) => file.path === "index.ts");
 if (!entry || entry.content.split("<exact old text>").length !== 2) {
   throw new Error("Expected one match in index.ts; review the edit.");

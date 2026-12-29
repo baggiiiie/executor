@@ -90,13 +90,25 @@ export const AppAuthoringMetadata = Schema.Struct({
   ...authoringFields,
   canPublish: Schema.Boolean,
 });
-export const AppSourceView = Schema.Struct({
+const sourceFields = {
   ...SourceSnapshot.fields,
   ...authoringFields,
   publication: Schema.NullOr(PublicationReadiness),
+};
+export const AppSourceView = Schema.Struct({
+  ...sourceFields,
+  live: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        version: Schema.NullOr(VersionMetadata.fields.id),
+        sourceCommit: VersionMetadata.fields.sourceCommit,
+        current: Schema.NullOr(Schema.Boolean),
+      }),
+    ),
+  ),
 });
 export const AppSourceDisplay = Schema.Struct({
-  ...AppSourceView.fields,
+  ...sourceFields,
   files: SourceDisplayEntries,
 });
 
@@ -192,7 +204,7 @@ export const appManagementApi = <I extends HttpApiMiddleware.AnyId, S>(
           error: appOperationErrors,
         }).annotate(
           OpenApi.Description,
-          "Read private working source and its Git revision. Read this before editing. Returns exact source text, source permissions and authenticated clone metadata. A file under ui/public/ that is not UTF-8 text, or does not fit beside the rest of the source, is listed as {path, object, size} without its bytes; send that entry back unchanged in a commit to keep the file, or clone the app to get it.",
+          "Read private working source and its Git revision before editing. live is null before deployment. live.current says whether working files match the live version (null if unknown). If false or unknown, compare with apps.source before editing. Returns exact source text, source permissions and authenticated clone metadata. A file under ui/public/ that is not UTF-8 text, or does not fit beside the rest of the source, is listed as {path, object, size} without its bytes; send that entry back unchanged in a commit to keep the file, or clone the app to get it.",
         ),
         HttpApiEndpoint.get("sourceDisplay", "/apps/:app/workspace/display", {
           params: app,

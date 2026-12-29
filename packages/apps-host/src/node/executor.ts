@@ -39,6 +39,7 @@ import {
   setupHelpProblems,
   type MarkdownReader,
   PublicListingIconsHost,
+  RepositoryHost,
   RegistryError,
   listingIconBuilds,
   sameListingCode,
@@ -955,6 +956,25 @@ export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =
       );
     const wrapped: WithAppsHost = {
       ...executor,
+      [RepositoryHost]: {
+        ...executor[RepositoryHost],
+        hostDeployment: (app) =>
+          Effect.map(plane.active(app), (active) => {
+            if (active === undefined) return null;
+            const versions = plane.pages?.versions;
+            return {
+              version: VersionId.make(active.id),
+              sourceCommit: active.source_commit,
+              files:
+                versions === undefined
+                  ? Effect.succeed(null)
+                  : versions.read(app, active.id).pipe(
+                      Effect.map((kept) => (Option.isSome(kept) ? kept.value.files : null)),
+                      Effect.orElseSucceed(() => null),
+                    ),
+            };
+          }),
+      },
       [PublicListingIconsHost]: { ...executor[PublicListingIconsHost], resolvePreview },
       publications: {
         ...executor.publications,

@@ -89,7 +89,8 @@
         "name": "notebook"
       },
       "suggestedName": "@<team-slug>.executor.community/notebook"
-    }
+    },
+    "live": null
   }
 
 → POST /api/organizations/<organization>/apps/<id:1>/deploy

@@ -6119,6 +6119,11 @@
 @executor-js/sdk  RepositoryBackend.request: (id: string & Brand<"code">, request: Request) => Effect<Response, SourceError, never>
 @executor-js/sdk  RepositoryHost  const, interface
 @executor-js/sdk  RepositoryHost  value: typeof RepositoryHost
+@executor-js/sdk  RepositoryHost.hostDeployment?: (app: string & Brand<"app">) => Effect<null | {1}, StorageError, never> | undefined
+@executor-js/sdk  RepositoryHost.hostDeployment?{1}.files: Effect<SourceFiles | null, never, never>
+@executor-js/sdk  RepositoryHost.hostDeployment?{1}.sourceCommit: null | string
+@executor-js/sdk  RepositoryHost.hostDeployment?{1}.version: string & Brand<"dpl">
+@executor-js/sdk  RepositoryHost.initialFiles?: (code: string & Brand<"code">) => Effect<SourceFiles, SourceError, never> | undefined
 @executor-js/sdk  RepositoryHost.recover: Effect<void, StorageError, never>
 @executor-js/sdk  RepositoryHost.request: (input: {1}, request: Request) => Effect<Response, AppNotFound | SourceError | StorageError, never>
 @executor-js/sdk  RepositoryHost.request{1}.app: string & Brand<"app">

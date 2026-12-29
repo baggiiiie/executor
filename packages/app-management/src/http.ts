@@ -34,6 +34,10 @@ import {
   sourceFileBytes,
 } from "@executor-js/app-atproto";
 import {
+  gitBlobId,
+  inlineBytes,
+  isTextFile,
+  type SourceFile,
   AppId,
   AppSlug,
   AppSlugTaken,
@@ -191,10 +195,61 @@ const nameAddressHolder = (
     Effect.orElseSucceed(() => error),
     Effect.flatMap(Effect.fail),
   );
-const workspaceSource = (id: AppId) =>
+const blob = (file: SourceFile) =>
+  "object" in file ? Effect.succeed(file.object) : gitBlobId(inlineBytes(file));
+const sameFiles = (left: SourceFiles, right: SourceFiles) =>
+  Effect.gen(function* () {
+    if (left.length !== right.length) return false;
+    const byPath = new Map(left.map((file) => [file.path, file]));
+    for (const file of right) {
+      const other = byPath.get(file.path);
+      if (other === undefined) return false;
+      if (isTextFile(file) && isTextFile(other)) {
+        if (file.content !== other.content) return false;
+      } else if ((yield* blob(file)) !== (yield* blob(other))) return false;
+    }
+    return true;
+  });
+
+const workspaceSource = (id: AppId, view: "source" | "display") =>
   Effect.gen(function* () {
     const { app, host, metadata } = yield* authoring(id);
     const source = yield* host.executor.apps.workspace({ owner: app.owner, app: id });
+    const live =
+      view === "display"
+        ? null
+        : yield* Effect.gen(function* () {
+            const version = app.activeVersion;
+            const input = { owner: app.owner, app: id };
+            const deployed =
+              version === null
+                ? yield* host.executor[RepositoryHost].hostDeployment?.(id) ?? Effect.succeed(null)
+                : {
+                    version,
+                    sourceCommit: (yield* host.executor.apps.version({ ...input, version }))
+                      .sourceCommit,
+                    files: host.executor.apps.source({ ...input, version }).pipe(
+                      Effect.map(({ files }) => files),
+                      Effect.orElseSucceed(() => null),
+                    ),
+                  };
+            if (deployed === null) return null;
+            const { version: active, sourceCommit } = deployed;
+            if (sourceCommit === source.revision.commit)
+              return { version: active, sourceCommit, current: true };
+            const files = yield* deployed.files;
+            return {
+              version: active,
+              sourceCommit,
+              current: files === null ? null : yield* sameFiles(files, source.files),
+            };
+          }).pipe(
+            Effect.orElseSucceed(() => ({
+              version: app.activeVersion,
+              sourceCommit: null,
+              current: null,
+            })),
+          );
     const { canPublish, ...fields } = metadata;
     return {
       ...source,
@@ -209,6 +264,7 @@ const workspaceSource = (id: AppId) =>
               commit: source.revision.commit,
             })
           : null,
+      ...(view === "source" ? { live } : {}),
     };
   });
 const packageRegistry = Effect.serviceOption(PackageRegistryHost).pipe(
@@ -322,9 +378,9 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("authoring", ({ params }) =>
         authoring(params.app).pipe(Effect.map(({ metadata }) => metadata)),
       )
-      .handle("source", ({ params }) => workspaceSource(params.app))
+      .handle("source", ({ params }) => workspaceSource(params.app, "source"))
       .handle("sourceDisplay", ({ params }) =>
-        workspaceSource(params.app).pipe(Effect.flatMap(sourceDisplay)),
+        workspaceSource(params.app, "display").pipe(Effect.flatMap(sourceDisplay)),
       )
       .handle("sourceDisplayFile", ({ params, query }) =>
         Effect.gen(function* () {
@@ -359,14 +415,41 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
             app: app.id,
             ...payload,
           });
+          const files = payload.files;
+          const matches =
+            files === undefined ||
+            (yield* (
+              (deployed.app.repository === null
+                ? host.executor[RepositoryHost].initialFiles?.(app.code)
+                : host.executor.apps
+                    .workspace({ owner: app.owner, app: app.id })
+                    .pipe(Effect.map((working) => working.files))
+              )?.pipe(
+                Effect.flatMap((working) => sameFiles(working, files)),
+                Effect.orElseSucceed(() => null),
+              ) ?? Effect.succeed(null)
+            ));
+          const warnings = matches
+            ? deployed.warnings
+            : [
+                ...(deployed.warnings ?? []),
+                matches === null
+                  ? {
+                      code: "WorkingSourceUnavailable",
+                      message:
+                        "Files deployed. Executor could not check whether they match the working branch.",
+                    }
+                  : {
+                      code: "WorkingSourceOutOfSync",
+                      message:
+                        "The deployed files differ from the working branch. Deploying files did not save them to Git.",
+                    },
+              ];
           return {
             app: yield* projectApp(host, deployed.app, identity),
             version: deployed.version,
-            ...(deployed.accountChanges === undefined
-              ? deployed.warnings === undefined
-                ? {}
-                : { warnings: deployed.warnings }
-              : newFormatDeployFacts(deployed)),
+            ...newFormatDeployFacts(deployed),
+            ...(warnings === undefined ? {} : { warnings }),
           };
         }),
       )

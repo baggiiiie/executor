@@ -35,10 +35,14 @@ return await tools.executor.apps.deploy({
 ```
 
 The first call creates the app and deploys it; the result names it
-(`app.id`, `app.slug`). To deploy a change on a local Executor, call it again
-with `app: "<id>"` in place of `name`. On a hosted Executor that call only
-creates apps: a new version of an existing app goes through
-`tools.executor.appManagement.deploy`, with the app's id and the files. Then start a new `execute` to reach the app's tools, as
+(`app.id`, `app.slug`). Before editing an existing app, read
+`appManagement.source`. `live: null` means no deployment. If `live.current`
+is false or unknown, reconcile the running source with pending Git edits
+first. If you cannot read the running source, stop before overwriting it.
+Save the complete files with `appManagement.commit` using the working
+`revision.commit` as `expected`, then pass the returned commit to
+`appManagement.deploy`. Deploying files directly leaves Git unchanged.
+Then start a new `execute` to reach the app's tools, as
 `tools["<slug>"].<tool>(input)`. On a hosted Executor, `owner` is the
 organization: read it with `context.get({})`, and read the tool's signature
 with `tools.search.describe({ paths: ["<path>"] })` before calling it.

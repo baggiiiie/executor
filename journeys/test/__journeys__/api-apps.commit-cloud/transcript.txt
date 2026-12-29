@@ -75,7 +75,8 @@
         "name": "greeter"
       },
       "suggestedName": "@<team-slug>.executor.community/greeter"
-    }
+    },
+    "live": null
   }
 
 → POST /api/organizations/<organization>/apps/<id:1>/deploy
@@ -156,6 +157,11 @@
         "name": "greeter"
       },
       "suggestedName": "@<team-slug>.executor.community/greeter"
+    },
+    "live": {
+      "version": "<id:4>",
+      "sourceCommit": "<id:3>",
+      "current": true
     }
   }
 

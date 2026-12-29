@@ -2,7 +2,13 @@
 import { Effect, Result, Schema } from "effect";
 import { Base64 } from "effect/encoding";
 import { ApiError } from "@executor-js/utils/api-error";
-import { AppCodeId, type AppId, type OwnerId, type StorageError } from "./shared.ts";
+import {
+  AppCodeId,
+  type AppId,
+  type OwnerId,
+  type StorageError,
+  type VersionId,
+} from "./shared.ts";
 import type { AppNotFound } from "./apps.ts";
 
 /**
@@ -601,6 +607,17 @@ export interface RepositoryBackend {
 export const RepositoryHost = Symbol("executor.RepositoryHost");
 /** Hosts authorize the caller and then hand the raw Git request to the app's repository. */
 export interface RepositoryHost {
+  /** Read the initial files without creating the first Git commit. */
+  readonly initialFiles?: (code: AppCodeId) => Effect.Effect<SourceFiles, SourceError>;
+  /** Apps 2+ store their active source on the app host, outside the SDK version table. */
+  readonly hostDeployment?: (app: AppId) => Effect.Effect<
+    {
+      readonly version: VersionId;
+      readonly sourceCommit: string | null;
+      readonly files: Effect.Effect<SourceFiles | null>;
+    } | null,
+    StorageError
+  >;
   readonly request: (
     input: { readonly app: AppId; readonly owner?: OwnerId | undefined },
     request: Request,

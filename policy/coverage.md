@@ -32,7 +32,7 @@ A behavior counts for a journey when a journey proves it, and for a test when an
 | ---------------- | ----------- | ---- | ------------ | --------- | ------- |
 | `cli`            | 45          | 8    | 36           | 0         | 1       |
 | `http cloud`     | 267         | 146  | 34           | 7         | 80      |
-| `http local`     | 284         | 114  | 107          | 1         | 62      |
+| `http local`     | 284         | 116  | 105          | 1         | 62      |
 | `http self-host` | 180         | 135  | 18           | 3         | 24      |
 | `ipc`            | 10          | 0    | 0            | 0         | 10      |
 | `mcp`            | 6           | 4    | 2            | 0         | 0       |
@@ -41,7 +41,7 @@ A behavior counts for a journey when a journey proves it, and for a test when an
 | `web local`      | 19          | 0    | 18           | 0         | 1       |
 | `web marketing`  | 18          | 0    | 0            | 0         | 18      |
 | `web self-host`  | 32          | 0    | 29           | 0         | 3       |
-| all              | 1003        | 407  | 277          | 11        | 308     |
+| all              | 1003        | 409  | 275          | 11        | 308     |
 
 ## Invariants
 
@@ -1715,7 +1715,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local GET /api/apps/:app/records/traces/:trace`: neither
 - `http local GET /api/apps/:app/runs`: neither
 - `http local GET /api/apps/:app/runs/:run`: neither
-- `http local GET /api/apps/:app/workspace`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
+- `http local GET /api/apps/:app/workspace`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`; test `local-app-live-source.compare-working-files`
 - `http local GET /api/apps/:app/workspace/display`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
 - `http local GET /api/desktop/oauth-returns`: feature journey `api-connect.oauth-cloud`, `api-connect.oauth-local`, `api-connect.oauth-self-host`, `connect-oauth.cancelled`, `connect-oauth.ended`, `connect-oauth.sign-in`, `connect-oauth.two-clients`, `hosted-account-link.other-user-cloud`, `hosted-account-link.other-user-self-host`, `hosted-connect-oauth.cancelled-cloud`, `hosted-connect-oauth.cancelled-self-host`, `hosted-connect-oauth.details-cloud`, `hosted-connect-oauth.details-self-host`, `hosted-connect-oauth.ended-cloud`, `hosted-connect-oauth.ended-self-host`, `hosted-connect-oauth.two-clients-cloud`, `hosted-connect-oauth.two-clients-self-host`, `hosted-oauth.sign-in-cloud`, `hosted-oauth.sign-in-self-host`
 - `http local GET /api/framework/describe`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`
@@ -1862,7 +1862,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local POST /api/apps`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`
 - `http local POST /api/apps/:app/commits`: feature journey `edit-skills.deploy-fails`, `edit-skills.discard`, `edit-skills.first-skill`, `edit-skills.read-only`, `edit-skills.save-and-deploy`, `hosted-skills.discard-cloud`, `hosted-skills.discard-self-host`, `hosted-skills.first-cloud`, `hosted-skills.first-self-host`, `hosted-skills.not-live-cloud`, `hosted-skills.not-live-self-host`, `hosted-skills.read-only-cloud`, `hosted-skills.read-only-self-host`, `hosted-skills.save-cloud`, `hosted-skills.save-self-host`
 - `http local POST /api/apps/:app/database/query`: neither
-- `http local POST /api/apps/:app/deploy`: feature journey `api-apps.deploy-cloud`, `api-apps.deploy-local`, `api-apps.deploy-self-host`, `deploy.cli-failed`, `deploy.cli-files`, `deploy.cli-latest`, `deploy.web-latest`, `edit-skills.deploy-fails`, `edit-skills.discard`, `edit-skills.first-skill`, `edit-skills.read-only`, `edit-skills.save-and-deploy`, `hosted-app.deploy-cloud`, `hosted-app.deploy-self-host`, `hosted-manage-app.activate-cloud`, `hosted-manage-app.activate-self-host`, `hosted-skills.discard-cloud`, `hosted-skills.discard-self-host`, `hosted-skills.first-cloud`, `hosted-skills.first-self-host`, `hosted-skills.not-live-cloud`, `hosted-skills.not-live-self-host`, `hosted-skills.read-only-cloud`, `hosted-skills.read-only-self-host`, `hosted-skills.save-cloud`, `hosted-skills.save-self-host`
+- `http local POST /api/apps/:app/deploy`: feature journey `api-apps.deploy-cloud`, `api-apps.deploy-local`, `api-apps.deploy-self-host`, `deploy.cli-failed`, `deploy.cli-files`, `deploy.cli-latest`, `deploy.web-latest`, `edit-skills.deploy-fails`, `edit-skills.discard`, `edit-skills.first-skill`, `edit-skills.read-only`, `edit-skills.save-and-deploy`, `hosted-app.deploy-cloud`, `hosted-app.deploy-self-host`, `hosted-manage-app.activate-cloud`, `hosted-manage-app.activate-self-host`, `hosted-skills.discard-cloud`, `hosted-skills.discard-self-host`, `hosted-skills.first-cloud`, `hosted-skills.first-self-host`, `hosted-skills.not-live-cloud`, `hosted-skills.not-live-self-host`, `hosted-skills.read-only-cloud`, `hosted-skills.read-only-self-host`, `hosted-skills.save-cloud`, `hosted-skills.save-self-host`; test `local-app-live-source.compare-working-files`
 - `http local POST /api/apps/:app/jobs/:job/run`: neither
 - `http local POST /api/apps/:app/package-versions`: feature journey `cli-sign-in.signed-package-cloud`; test `local-package-registry.no-package-registry`
 - `http local POST /api/apps/:app/publication`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`, `hosted-publish.reopen-after-fix`

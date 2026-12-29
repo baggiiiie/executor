@@ -14,7 +14,7 @@ export const feature: Feature = {
   id: "apps.source",
   title: "Source",
   summary:
-    "Browse an app's working source and its history, clone it with Git, and save new source as commits without deploying.",
+    "Browse an app's working source and its history, check whether the files match the live version, clone it with Git, and save new source as commits without deploying.",
   reaches: [
     reach(
       "local-web",
@@ -132,7 +132,7 @@ export const feature: Feature = {
       id: "write-source-to-directory",
       outcome: "works",
       observed:
-        "executor apps source --out writes every working source file, binary files included, into an empty directory.",
+        "executor apps source --out writes every working source file, binary files included, into an empty directory and reports whether the files match the live version.",
       proof:
         "The directory holds the same files the Source tab lists. Repeating the command reports the nonempty directory in JSON and on stderr without suggesting an upload.",
       surfaces: ["cli"],

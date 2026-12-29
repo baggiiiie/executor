@@ -670,6 +670,11 @@ GET /api/organizations/:organization/apps/:app/workspace  200 application/json.f
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.files[]|3: closed object
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.gitPath: string
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.gitUrl: string
+GET /api/organizations/:organization/apps/:app/workspace  200 application/json.live?: closed object | null
+GET /api/organizations/:organization/apps/:app/workspace  200 application/json.live?|1.current: boolean | null
+GET /api/organizations/:organization/apps/:app/workspace  200 application/json.live?|1.sourceCommit: string (pattern "^[a-f0-9]{40}$") | null
+GET /api/organizations/:organization/apps/:app/workspace  200 application/json.live?|1.version: string (pattern "^dpl_[\\s\\S]+$") | null
+GET /api/organizations/:organization/apps/:app/workspace  200 application/json.live?|1: closed object
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.namespace: string | null
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.publication: closed object | closed object | null
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json.publication|1.listing?: closed object | null
@@ -700,7 +705,7 @@ GET /api/organizations/:organization/apps/:app/workspace  200 application/json.r
 GET /api/organizations/:organization/apps/:app/workspace  200 application/json: closed object
 GET /api/organizations/:organization/apps/:app/workspace  api middleware executor/RequestRejection
 GET /api/organizations/:organization/apps/:app/workspace  api middleware hosted/AppAccess
-GET /api/organizations/:organization/apps/:app/workspace  description: Read private working source and its Git revision. Read this before editing. Returns exact source text, source permissions and authenticated clone metadata. A file under ui/public/ that is not UTF-8 text, or does not fit beside the rest of the source, is listed as {path, object, size} without its bytes; send that entry back unchanged in a commit to keep the file, or clone the app to get it.
+GET /api/organizations/:organization/apps/:app/workspace  description: Read private working source and its Git revision before editing. live is null before deployment. live.current says whether working files match the live version (null if unknown). If false or unknown, compare with apps.source before editing. Returns exact source text, source permissions and authenticated clone metadata. A file under ui/public/ that is not UTF-8 text, or does not fit beside the rest of the source, is listed as {path, object, size} without its bytes; send that entry back unchanged in a commit to keep the file, or clone the app to get it.
 GET /api/organizations/:organization/apps/:app/workspace  endpoint appManagement.source
 GET /api/organizations/:organization/apps/:app/workspace  error 400: RegistryError | RequestInvalid | SourceInvalid | SourcePathConflict | SourcePathNotUnicode
 GET /api/organizations/:organization/apps/:app/workspace  error 401: Unauthorized

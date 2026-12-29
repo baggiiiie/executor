@@ -119,6 +119,11 @@ stdout:
         "name": "@<team-slug>.executor.community/greeter"
       },
       "suggestedName": "@<team-slug>.executor.community/greeter-copy"
+    },
+    "live": {
+      "version": "<id:6>",
+      "sourceCommit": null,
+      "current": true
     }
   }
 exit 0

@@ -68,6 +68,50 @@ stdout:
   }
 exit 0
 
+$ executor apps source --app <id:1>
+stdout:
+  {
+    "revision": {
+      "code": "<id:2>",
+      "commit": "<id:4>"
+    },
+    "files": [
+      {
+        "path": "index.ts",
+        "content": "import { defineApp, object, query, router, string } from \"apps\";\n\nconst greet = query(\n  { description: \"Greet someone by name\", input: object({ name: string({ description: \"Who to greet\" }) }) },\n  async (_ctx, { name }) => ({ greeting: `Hello, ${name}!` }),\n);\n\nexport default defineApp({}, { tools: router({ greet }) });\n"
+      },
+      {
+        "path": "package.json",
+        "content": "{\n  \"name\": \"greeter\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"apps\": \"0.0.1-beta.165\"\n  }\n}\n"
+      }
+    ],
+    "namespace": null,
+    "gitPath": "/git/local/greeter.git",
+    "gitUrl": "http://<loopback>/git/local/greeter.git",
+    "canEdit": true,
+    "publication": null,
+    "live": {
+      "version": "<id:3>",
+      "sourceCommit": "<id:4>",
+      "current": true
+    }
+  }
+exit 0
+
+$ executor apps commit --app <id:1> --files <journey>/work/pending --expected <id:4> --message "Prepare the skill"
+stdout:
+  {
+    "revision": {
+      "code": "<id:2>",
+      "commit": "<id:6>"
+    },
+    "removed": {
+      "count": 0,
+      "paths": []
+    }
+  }
+exit 0
+
 $ executor apps deploy --app <id:1> --files <journey>/work/with-skill --message "Ship the greeting skill"
 stdout:
   {
@@ -78,8 +122,8 @@ stdout:
       "repository": "<id:2>",
       "owner": "local",
       "name": "Greeter",
-      "activeVersion": "<id:6>",
-      "activeDeployment": "<id:6>",
+      "activeVersion": "<id:7>",
+      "activeDeployment": "<id:7>",
       "copiedFrom": null,
       "requirements": {
         "capabilities": {
@@ -94,31 +138,39 @@ stdout:
       "createdAt": "<time>"
     },
     "version": {
-      "id": "<id:6>",
+      "id": "<id:7>",
       "code": "<id:2>",
       "owner": "local",
-      "sourceCommit": "<id:7>",
-      "build": "<id:8>",
+      "sourceCommit": "<id:8>",
+      "build": "<id:9>",
       "createdAt": "<time>"
     },
     "deployment": {
-      "id": "<id:6>",
+      "id": "<id:7>",
       "code": "<id:2>",
       "owner": "local",
-      "sourceCommit": "<id:7>",
-      "build": "<id:8>",
+      "sourceCommit": "<id:8>",
+      "build": "<id:9>",
       "createdAt": "<time>"
     }
   }
+stderr:
+  Warning: the working branch differs from the live version. Deploying this directory may overwrite live changes.
 exit 0
 
 $ executor apps history --app <id:1>
 stdout:
   [
     {
-      "commit": "<id:7>",
+      "commit": "<id:8>",
       "author": "Executor",
       "message": "Ship the greeting skill",
+      "timestamp": "<time>"
+    },
+    {
+      "commit": "<id:6>",
+      "author": "Executor",
+      "message": "Prepare the skill",
       "timestamp": "<time>"
     },
     {
@@ -128,7 +180,7 @@ stdout:
       "timestamp": "<time>"
     },
     {
-      "commit": "<id:9>",
+      "commit": "<id:10>",
       "author": "Executor",
       "message": "Create app",
       "timestamp": "<time>"
@@ -142,14 +194,14 @@ $ executor apps list
 stdout:
   [
     {
-      "id": "<id:10>",
+      "id": "<id:11>",
       "slug": "executor",
-      "code": "<id:11>",
+      "code": "<id:12>",
       "repository": "<unsettled>",
       "owner": "executor-local",
       "name": "Executor",
-      "activeVersion": "<id:12>",
-      "activeDeployment": "<id:12>",
+      "activeVersion": "<id:13>",
+      "activeDeployment": "<id:13>",
       "copiedFrom": null,
       "requirements": {
         "capabilities": {
@@ -162,7 +214,7 @@ stdout:
         "accounts": {
           "executor": {
             "scope": "user",
-            "provider": "<id:13>",
+            "provider": "<id:14>",
             "definition": {
               "name": "Executor",
               "auth": {
@@ -203,8 +255,8 @@ stdout:
       "repository": "<unsettled>",
       "owner": "local",
       "name": "Greeter",
-      "activeVersion": "<id:6>",
-      "activeDeployment": "<id:6>",
+      "activeVersion": "<id:7>",
+      "activeDeployment": "<id:7>",
       "copiedFrom": null,
       "requirements": {
         "capabilities": {

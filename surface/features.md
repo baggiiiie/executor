@@ -1008,7 +1008,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `deploy-latest` works: Deploy latest builds the newest saved commit and makes it the active version.
 - behavior `deploy-latest` proof: Versions lists the new version as active, and the Tools tab reflects the new code.
 - behavior `deploy-latest` only on: `local-web`, `cloud-web`, `self-host-web`, `cli`
-- behavior `deploy-files-from-cli` works: executor apps deploy --files saves a source directory on top of the working source and deploys it.
+- behavior `deploy-files-from-cli` works: executor apps deploy --files warns when working source differs from the live version or the comparison is unavailable, then saves and deploys the directory.
 - behavior `deploy-files-from-cli` proof: History shows a commit with the given message, and that commit is the active version.
 - behavior `deploy-files-from-cli` only on: `cli`
 - behavior `failed-build-keeps-version` fails: A build that fails reports the failing stage, file and line.
@@ -1066,7 +1066,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## apps.source
 
 - title: Source
-- summary: Browse an app's working source and its history, clone it with Git, and save new source as commits without deploying.
+- summary: Browse an app's working source and its history, check whether the files match the live version, clone it with Git, and save new source as commits without deploying.
 - surfaces: `local-web`, `cloud-web`, `self-host-web`, `local-api`, `cloud-api`, `self-host-api`, `cli`
 - reach `local-web` 1: An app › Source › Working source, History, Clone
 - reach `local-web` 1 web-route: `/apps/$appId`
@@ -1139,7 +1139,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `stale-commit-refused` refuses: A commit based on an older commit than the current one is rejected.
 - behavior `stale-commit-refused` proof: History does not gain the rejected commit.
 - behavior `stale-commit-refused` only on: `cli`
-- behavior `write-source-to-directory` works: executor apps source --out writes every working source file, binary files included, into an empty directory.
+- behavior `write-source-to-directory` works: executor apps source --out writes every working source file, binary files included, into an empty directory and reports whether the files match the live version.
 - behavior `write-source-to-directory` proof: The directory holds the same files the Source tab lists. Repeating the command reports the nonempty directory in JSON and on stderr without suggesting an upload.
 - behavior `write-source-to-directory` only on: `cli`
 - behavior `api-commit` works: Saving source through the API records a commit without deploying it.
